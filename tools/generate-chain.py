@@ -174,13 +174,6 @@ def render(code: bytes) -> str:
         f"def CHAIN_GASES : List Nat :=\n  [{table}]\n\n"
         "/-- The gas of the chain subroutine at a digit. -/\n"
         "def chainGas (x : Nat) : Nat := CHAIN_GASES.getD x 0\n\n"
-        "/-- A bound on the gas of the chain subroutine, at every digit. -/\n"
-        f"def CHAIN_GAS : Nat := {max(gases)}\n\n"
-        "/-- The gas at a digit is at most the bound. -/\n"
-        "theorem chainGas_le (x : Nat) : chainGas x ≤ CHAIN_GAS := by\n"
-        "  match x with\n"
-        + "".join(f"  | {x} => decide\n" for x in range(16))
-        + "  | _ + 16 => simp [chainGas, CHAIN_GASES]\n\n"
         "/-- The chain subroutine, from the digit of its first word. -/\n"
         "theorem chain_digit (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}\n"
         "    {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}\n"

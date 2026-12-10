@@ -339,30 +339,6 @@ def CHAIN_GASES : List Nat :=
 /-- The gas of the chain subroutine at a digit. -/
 def chainGas (x : Nat) : Nat := CHAIN_GASES.getD x 0
 
-/-- A bound on the gas of the chain subroutine, at every digit. -/
-def CHAIN_GAS : Nat := 1053
-
-/-- The gas at a digit is at most the bound. -/
-theorem chainGas_le (x : Nat) : chainGas x ≤ CHAIN_GAS := by
-  match x with
-  | 0 => decide
-  | 1 => decide
-  | 2 => decide
-  | 3 => decide
-  | 4 => decide
-  | 5 => decide
-  | 6 => decide
-  | 7 => decide
-  | 8 => decide
-  | 9 => decide
-  | 10 => decide
-  | 11 => decide
-  | 12 => decide
-  | 13 => decide
-  | 14 => decide
-  | 15 => decide
-  | _ + 16 => simp [chainGas, CHAIN_GASES]
-
 /-- The chain subroutine, from the digit of its first word. -/
 theorem chain_digit (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
