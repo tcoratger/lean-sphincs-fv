@@ -54,7 +54,7 @@ It has the same accounts, storage, transient storage and codes.
 
 The gas is EthLib's one counter, not the state gas meter of EIP-8037.
 
-At Hegotá, the statement uses EthLib's rules for Hegotá. -/
+At Hegotá, EthLib does not yet specify the fork, so the statement uses its rules as written. -/
 theorem answers {fork : Fork}
     -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
     --
