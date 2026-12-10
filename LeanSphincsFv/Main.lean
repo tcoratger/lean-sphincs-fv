@@ -45,7 +45,14 @@ def GAS_BOUND : Nat := DISPATCH_GAS + BODY_GAS
 /-- The bound for every call, written out. -/
 example : GAS_BOUND = 102094 := by decide
 
-/-- A sound upper bound on the gas of an accepted call, whose three layers pass their checks. -/
+/-- A sound upper bound on the gas of an accepted call, whose three layers pass their checks.
+
+It counts only the gas that the code of the verifier uses: 82,852.
+
+Upstream's 82,988 is measured from a test contract, so it adds two costs outside this code:
+
+- 100 for the warm `STATICCALL` to the verifier;
+- 36 for the test contract's own opcodes around the call, which read the gas left. -/
 def ACCEPT_GAS : Nat := DISPATCH_GAS + ACCEPT_BODY_GAS
 
 /-- The bound for an accepted call, written out. -/
