@@ -20,9 +20,10 @@ gas of one verification, and checks that tampered calls are rejected: a bit of e
 bit of the key, the message and the counters, other lengths, signatures whose one-time key of one layer (each of the
 three in turn) signs at a sum one below and one above the target, and signatures made for a root that differs in one
 bit, a bit in each of its bytes. It also checks the verifier's sum of the digits of a WOTS+C code against a plain
-sum, on edge patterns. The keys are of the standard profile, whose signer keeps the first 2^10 leaves of the top
-tree (a verifier does not depend on the profile): every signature lands in those leaves, so the high bits of its
-index are zero.
+sum, on edge patterns. The two keys are of the standard profile, whose signer keeps the first 2^10 leaves of the top
+tree (a verifier does not depend on the profile): their signatures land in those leaves, so the high bits of their
+index are zero. Two more valid signatures, at top leaves 2^18 - 1 and 0x2aaaa, are of keys whose top tree is sparse
+(`top_leaf_vector`).
 
 The gas of the verifier is that of a call to it from a contract, the account warm (a cold account adds 2,500):
 nearly the same for every signature (the target sum fixes the number of chain steps), so `--measure` also runs it
@@ -543,6 +544,31 @@ def message(tag, j):
     return (H(tag + j) + H(tag + b", end" + j))[:36]
 
 
+def top_leaf_vector(top):
+    """A signature at the top leaf `top`, by a key whose top tree is sparse: (label, pk, m, signature).
+
+    The key is not one keygen makes. Only the leaf `top` is a one-time key of the seed; the siblings on its path are
+    surrogates, the blocks of one SHAKE256 call, as keygen's above height b. sphincs.sign signs with it as a key of
+    b = 18 whose `kept` holds, at each height, the one node the path takes; the message is the first of a series
+    that the signer places at the leaf `top`, and sphincs.verify accepts the signature."""
+    S, P, prf = H(b"sparse seed"), H(b"sparse P")[:N], H(b"sparse prf")
+    surrogates = sphincs.secrets(P, S, LAYERS[2], sphincs.adrs(2, 0, sphincs.SURROGATE, top))
+    root = sphincs.climb(sphincs.wots_pk(P, S, 2, 0, top), top, surrogates, sphincs.tree_node(P, 2, 0))
+    kept = [{(top >> z) ^ 1: node} for z, node in enumerate(surrogates)]
+    j = 0
+    while True:
+        m = message(b"top leaf", j.to_bytes(4, "big"))
+        R = H(prf + P + sphincs.FRAME + m)[:N]          # sign's first randomizer, which it keeps when b = 18
+        index, _ = sphincs.digest(R, P, root, m)
+        if sphincs.position(index, 2) == (0, top):
+            break
+        j += 1
+    sig = sphincs.sign((S, P, prf, root, sphincs.AUTOMATED, kept, []), m)
+    before = calls
+    assert sphincs.verify(P + root, m, sig) and calls - before == scheme.VERIFY_CALLS and sig[:N] == R
+    return f"python_top_leaf_{top:x}", P + root, m, sig
+
+
 def sources():
     """Signs the vectors: the sources of the verifier and of its test."""
     # Accepted: signatures of two keys, two messages each.
@@ -555,6 +581,10 @@ def sources():
             before = calls
             assert sphincs.verify(pk, m, sig) and calls - before == scheme.VERIFY_CALLS
             vectors.append(("python_key%d_%d" % (key, j), pk, m, sig))
+    # and at top leaves of 2^10 or more, which only the automated profile's signer uses: the path of the leaf
+    # 2^18 - 1 goes through the right child at every height of the top tree, that of 0x2aaaa through the left and
+    # the right in turn.
+    vectors += [top_leaf_vector(top) for top in (2**18 - 1, 0x2aaaa)]
 
     # Rejected: of the second key and its last message.
     S, P, prf, root, b, kept, surrogates = sk
