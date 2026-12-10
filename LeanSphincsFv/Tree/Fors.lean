@@ -5,8 +5,8 @@ public import LeanSphincsFv.Tree.Path
 /-!
 # The FORS trees
 
-`fors` hashes the secret of an opening into its leaf, and climbs from it to the root of its FORS
-tree over the 10 siblings that follow the secret in the calldata.
+- The code hashes the secret of an opening into its leaf.
+- It climbs from it over the 10 siblings after the secret in the calldata.
 -/
 
 @[expose] public section
@@ -22,8 +22,7 @@ open leanSphincs
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray} {size gas : Nat} {rest : List U256}
 
-/-- The word 3 of the address of a node of tree `c` at height `z` is the index `c * 2 ^ 10 + s`
-of its leaf, shifted by `z`. -/
+/-- Word 3 of a node of tree `c` at height `z` is the leaf index `c * 2 ^ 10 + s`, shifted. -/
 theorem fors_index {c s z : Nat} (hz : z ≤ 10) :
     (c * 2 ^ 10 + s) / 2 ^ z = c * 2 ^ (10 - z) + s / 2 ^ z := by
   have h : c * 2 ^ 10 = c * 2 ^ (10 - z) * 2 ^ z := by
@@ -33,14 +32,15 @@ theorem fors_index {c s z : Nat} (hz : z ≤ 10) :
 /-- A FORS tree knows its address. -/
 theorem treeFacts_fors {P : List UInt8} (hP : P.length = 18) {tree leaf c s : Nat}
     (hc : c < 16) (hs : s < 2 ^ 10) {base t : U256}
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
     (ht : t.toNat = c * 2 ^ 10 + s) :
     TreeFacts ⟨(P.take 8).toArray⟩ (P.drop 8) base t 0 tree Spec.FORS_TREE leaf
       (Spec.forsNode P tree leaf c) s 10 where
   htail := by simp [hP]
   hbase := hbase
   hnode z x _ hz := by
-    rw [toList_mk, List.take_append_drop, ht, fors_index hz]
+    dsimp only
+    rw [List.take_append_drop, ht, fors_index hz]
     rfl
   hbit z hz := by
     rw [ht, fors_index (by omega)]
@@ -52,13 +52,13 @@ theorem treeFacts_fors {P : List UInt8} (hP : P.length = 18) {tree leaf c s : Na
 /-- The leaf of a FORS tree is the node of the scheme at height 0. -/
 theorem forsLeaf_toList {P : List UInt8} (hP : P.length = 18) {tree leaf c s : Nat}
     (hc : c < 16) (hs : s < 2 ^ 10) {base t : U256}
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
     (ht : t.toNat = c * 2 ^ 10 + s) (data : ByteArray) (q : Nat) :
     (memoryReadBytes (wordBytes (forsLeaf ⟨(P.take 8).toArray⟩ (bitwiseOr base t)
-        (loadWord data q 32))) 0 18).toList =
+        (loadWord data q 32))) 0 18).data.toList =
       run (Spec.forsNode P tree leaf c 0 s (bufferRead data q 18)) := by
   have hT := treeFacts_fors hP hc hs hbase ht
-  have hw : (wordBytes (bitwiseOr base t)).toList =
+  have hw : (wordBytes (bitwiseOr base t)).data.toList =
       P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 t.toNat := by
     have hadrs : ∀ a b, P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf a b =
         (P.drop 8 ++ Spec.be 1 0 ++ Spec.be 8 tree ++ Spec.be 1 Spec.FORS_TREE ++ Spec.be 4 leaf) ++
@@ -71,21 +71,17 @@ theorem forsLeaf_toList {P : List UInt8} (hP : P.length = 18) {tree leaf c s : N
     rw [hbase, hadrs, ofBE_words _ (by norm_num) (by norm_num)] at hb
     simp only [bitwiseOr, BitVec.toNat_or, ← hb, Nat.mul_zero, Nat.add_zero]
     rw [← Nat.two_pow_add_eq_or_of_lt (by rw [ht]; omega)]
-  have hv : (memoryReadBytes (wordBytes (loadWord data q 32)) 0 18).toList =
+  have hv : (memoryReadBytes (wordBytes (loadWord data q 32)) 0 18).data.toList =
       bufferRead data q 18 := by
-    rw [toList_memoryReadBytes_zero _ (by decide), toList_wordBytes, loadWord,
-      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by
-        have := EthLib.Base.ByteOrder.ofBE_lt (bufferRead data q 32)
-        rwa [bufferRead_length] at this),
-      EthLib.Base.ByteOrder.toList_toBE_ofBE_of_length (bufferRead_length _ _ _),
-      show 32 = 18 + 14 from rfl, bufferRead_add, List.take_left' (bufferRead_length _ _ _)]
+    rw [toList_memoryReadBytes, List.drop_zero, wordBytes_loadWord_toList,
+      take_bufferRead _ _ (by decide)]
   have hi : c * 2 ^ (10 - 0) + s = t.toNat := by rw [ht]
   show _ = run (Spec.th P (Spec.adrs 0 tree Spec.FORS_TREE leaf 0 (c * 2 ^ (10 - 0) + s)) _)
-  rw [toList_memoryReadBytes_zero _ (by decide), forsLeaf, th_eq_keccak, hi,
-    ← byteArray_toList (_ ++ _), toList_append, toList_append, hw, hv, toList_mk]
+  rw [toList_memoryReadBytes, List.drop_zero, forsLeaf, wordBytes_keccak, run_th, hi]
+  simp only [ByteArray.toList_data_append, hw, hv, List.append_assoc]
   conv => rhs; rw [← List.take_append_drop 8 P]
-  rw [toList_mk]
-  simp only [List.append_assoc, EthLib.Base.toList_eq_data_toList]
+  rw [List.append_assoc]
+  rfl
 
 /-! ## The FORS tree of the code -/
 
@@ -95,23 +91,24 @@ def FORS_LEVELS : List Nat := [0xf4, 0x139, 0x17f, 0x1c5, 0x20b, 0x251, 0x297, 0
 /-- The gas of `fors`, from its entry to the jump back. -/
 def FORS_GAS : Nat := FORS_START_GAS + 8 * LEVEL_GAS + LAST_GAS + ROOT_GAS
 
-/-- `fors` at 0xaa hashes the secret of the opening at `p` in the calldata into the leaf `s` of
-the FORS tree `c` of the leaf `leaf` of the hypertree tree `tree`, climbs over the 10 siblings
-that follow the secret, and jumps back with the root.
+/-- **The FORS subroutine.** From 0xaa, it climbs FORS tree `c` from the opening at `p`.
 
-`t` is `c * 2 ^ 10 + s`, and `base` holds the 10 bytes of `P` after the first 8, then the address
-of the FORS trees with words 2 and 3 zero. -/
+It hashes the secret into leaf `s`, climbs over the 10 siblings after it, and jumps back.
+
+`t` is `c * 2 ^ 10 + s`.
+
+`base` holds `P[8..18]`, then the address of the FORS trees with words 2 and 3 zero. -/
 theorem fors (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 18)
     {tree leaf c s : Nat} (hc : c < 16) (hs : s < 2 ^ 10) {t base p ret : U256}
     (ht : t.toNat = c * 2 ^ 10 + s)
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
     (hp : p.toNat < 2 ^ 64) {F : List (Nat × ByteArray)} (hF : ∀ f ∈ F, Apart 8 0x52 f = true)
     (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : FORS_GAS ≤ gas) :
     Hoare fork (Known CODE message 0xaa (t :: base :: p :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
-      (fun evm => ∃ r : U256, (wordBytes r).toList.take 18 =
+      (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
           run (do
             let l ← Spec.forsNode P tree leaf c 0 s
               ((bufferRead message.data p.toNat 198).take 18)

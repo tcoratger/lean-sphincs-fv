@@ -2,19 +2,16 @@ module
 
 public import LeanSphincsFv.Code
 public import LeanSphincsFv.Spec
-public import LeanSphincsFv.Body.Body
+public import LeanSphincsFv.Body.Main
 public import LeanSphincsFv.Body.Dispatch
 public import EthLib.Execution.Proofs.Blocks.SystemCall.Contract
 
 /-!
-# `LeanSphincs` answers exactly what leanSPHINCS accepts
+# The deployed code answers exactly what leanSPHINCS accepts
 
-A call that decodes and carries no value returns the ABI word 1 when the verifier accepts its
-arguments, and the word 0 otherwise.
-
-Any other call reverts with no output.
-
-Either way the call keeps the state and the substate, so it adds no log.
+- A call that decodes and carries no value returns the word 1 or 0, as the verifier accepts or not.
+- Any other call reverts with no output.
+- Either way, the state it ends with reads as the start state, and it keeps the substate.
 -/
 
 @[expose] public section
@@ -29,15 +26,17 @@ open EthLib.Execution.Blocks.SystemContract (Answer)
 
 /-- A sound upper bound on the gas of every path of the code: 148,015.
 
-- the dispatcher, from the first byte of the code to the body;
-- the body: the length check, the digest, the 16 FORS trees and the hash of their roots, then
-  the one-time key and the path of each of the three layers, and the answer.
+It is the sum of two parts:
 
-Each part is the sum of the gas of proved segments, and each subroutine call is charged its most
-expensive path. -/
+- the dispatcher, from the first byte of the code to the body;
+- the body: the length check, the digest, the 16 FORS trees, the three layers and the answer.
+
+Each part is the sum of the gas of proved segments.
+
+Each subroutine call is charged its most expensive path. -/
 def GAS_BOUND : Nat := DISPATCH_GAS + BODY_GAS
 
-/-- What a call returns: the ABI word of `accepts` for calldata that decodes and no value.
+/-- What a call returns: whether the verifier accepts, for calldata that decodes and no value.
 
 Nothing is a revert with no output. -/
 def answer {fork : Fork} (message : Message fork) : Option U256 :=
@@ -47,14 +46,19 @@ def answer {fork : Fork} (message : Message fork) : Option U256 :=
 
 /-- **The deployed code answers what the verifier accepts.**
 
-It returns the word 1 or 0 for calldata that decodes and no value, and reverts with no output
-otherwise.
+From Shanghai on, with calldata below `2 ^ 64` bytes and enough gas, the call returns that answer.
 
-The gas is EthLib's one counter, not the two-dimensional meter of EIP-8037 from Glamsterdam.
+The state it ends with reads as the state it started from, and it keeps the substate.
 
-At Hegotá the statement is about EthLib's rules for a fork it does not yet specify. -/
+It has the same accounts, storage, transient storage and codes.
+
+The gas is EthLib's one counter, not the state gas meter of EIP-8037.
+
+At Hegotá, the statement uses EthLib's rules for Hegotá. -/
 theorem answers {fork : Fork}
     -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
+    --
+    -- From Glamsterdam, the result is about EthLib's one gas counter.
     (hfork : .shapella ≤ fork)
     -- The caller, the value, the calldata and the static flag are all left free here.
     {message : Message fork} {gas : Nat}
@@ -65,12 +69,14 @@ theorem answers {fork : Fork}
     (hgas : GAS_BOUND ≤ gas) :
     -- From the first byte of the code, the frame runs to a stop, and:
     Spec fork (At CODE message 0 [] .empty gas state substate returnData) fun evm =>
-      -- it returns the answer, or reverts with no output, keeping the state;
+      -- it returns the answer, or reverts with no output, and its state reads as the start state;
       Answer state (answer message) evm ∧
       -- it keeps the substate, so it writes no log, takes no access and claims no refund.
       evm.substate = substate := by
   have hg : DISPATCH_GAS + BODY_GAS ≤ gas := hgas
+  -- The empty memory of the first frame is known memory of size 0.
   refine Spec.seq (Triple.of_imp fun _ h => known_of_at_empty h) ?_
+  -- Phase: the dispatcher checks the calldata and the value, then jumps to the body.
   refine dispatch hfork hdata (fun h => ?_) (by omega) fun hv hdec ho hl hend => ?_
   · -- A call that does not decode, or that carries value, answers nothing.
     unfold answer
@@ -79,9 +85,12 @@ theorem answers {fork : Fork}
     · split
       · rfl
       · rw [ite_eq_right h]
-  · -- A call that decodes and carries no value answers the flag of `accepts`.
+  · -- A call that decodes and carries no value answers whether the verifier accepts.
+    --
+    -- The bytes of `sig` start after the selector and the length word: 36 bytes after the offset.
     have hp : (add 36#256 (OFF message)).toNat = (OFF message).toNat + 36 := by
       rw [add, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+    -- The arguments of the call are the words that the dispatcher leaves on the stack.
     have hans : answer message = some (if accepts
         ⟨(wordBytes (loadWord message.data 4 32)).data.toList,
         (wordBytes (loadWord message.data 36 32)).data.toList,
@@ -97,6 +106,7 @@ theorem answers {fork : Fork}
       simp only [wordBytes_loadWord_toList, word, Nat.reduceAdd, Nat.reduceMul]
       rfl
     rw [hans]
+    -- Phase: the body returns the flag of the verifier.
     exact body hfork (by rw [hp]; omega) (by omega)
 
 end LeanSphincsFv

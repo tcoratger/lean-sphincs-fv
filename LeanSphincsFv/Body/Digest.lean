@@ -5,10 +5,8 @@ public import LeanSphincsFv.Body.Dispatch
 /-!
 # The start of the body
 
-The code checks the length of `sig`, and returns the word 0 for another length.
-
-It then hashes `R`, `P`, the root, the frame of the context and the message from 0 into the
-digest.
+- The code checks the length of the signature, and returns 0 for another length.
+- It then hashes `R`, `P`, the root, the frame of the context and the message into the digest.
 -/
 
 @[expose] public section
@@ -42,10 +40,10 @@ theorem joinAt {pc : Nat} {stack : List U256} {size : Nat} {facts : List (Nat ×
       returnData evm :=
   h.join h₁ (hmid ▸ h₂)
 
-/-- The 31-byte word that the code stores at 0x36: a zero byte, then the frame of the context. -/
+/-- The word stored at 0x36: its first 10 bytes start the frame, 0x00 and 0x28 then the context. -/
 abbrev C31 : U256 := 71422004411879683261642873659165659602803268311349049198266700507407003952#256
 
-/-- The word that the code stores at 0x40: the rest of the frame. -/
+/-- The word stored at 0x40: the last 32 bytes of the frame. -/
 abbrev C32 : U256 :=
   35399355363063220224258851329324649089439523045592851825953031274988909573168#256
 
@@ -107,7 +105,7 @@ theorem digest (hfork : .shapella ≤ fork) {Pw root m0 m1 p : U256} (hgas : 133
       show gas - 73 - 60 = gas - 133 by omega]
     exact Triple.of_imp fun _ h => h.mono (by simp)
 
-/-- The frame halted with the bytes of a word and kept the state and the substate answers it. -/
+/-- A frame that halts with a word, in the start state and substate, answers that word. -/
 theorem answer_some_of_halted {g : Nat} {w : U256} {evm : Evm fork Nat}
     (h : Halted false (wordBytes w) g state substate evm) :
     Answer state (some w) evm ∧ evm.substate = substate := by

@@ -6,8 +6,7 @@ public import LeanSphincsFv.Body.Keys
 /-!
 # The word of the body is the answer of the verifier
 
-On a signature of 5,646 bytes, the word that the layers return is 1 exactly when the verifier
-accepts the arguments of the call.
+- On a signature of 5,646 bytes, the layers return 1 exactly when the verifier accepts.
 -/
 
 @[expose] public section
@@ -37,8 +36,7 @@ theorem accept_shape (V0 : Option (List UInt8)) (F1 F2 : List UInt8 → Option (
   · simp [layerWord, topWord, h1, h2]
   · simp [layerWord, topWord, h1, h2]
 
-/-- **The word of the layers is the flag of `accepts`**, from the digest word `d` and the word `K`
-of the FORS key. -/
+/-- **The word of the layers is the verifier's verdict**, from the digest word and the FORS key. -/
 theorem accepts_word {data : ByteArray} {Pw root m0 m1 p d K : U256}
     (hd : (wordBytes d).data.toList = run (Spec.keccak256 (bufferRead data p.toNat 18 ++ PL Pw ++
       (wordBytes root).data.toList.take 18 ++ Spec.FRAME ++

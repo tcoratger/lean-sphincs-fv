@@ -6,12 +6,9 @@ public import Mathlib.Data.Nat.Bitwise
 /-!
 # Sums of digits packed in a number
 
-A number holds a list of digits in lanes of `w` bits, the first digit lowest.
-
-Masks, shifts and additions act lane by lane, and a product by the number whose lanes are all 1
-sums the lanes into its top lane, while no lane overflows.
-
-The code sums the 36 digits of a word this way.
+- A number holds digits in lanes of `w` bits, the first digit lowest.
+- A product by the number whose lanes are all 1 sums the lanes into its top lane.
+- The code sums the 36 digits of a word this way.
 -/
 
 @[expose] public section
@@ -60,23 +57,10 @@ theorem lanes_add {w : Nat} :
     rw [← lanes_add (by simpa using hl)]
     ring
 
-/-- A shift by one lane drops the first digit. -/
-theorem lanes_shift {w a : Nat} {L : List Nat} (ha : a < 2 ^ w) :
-    lanes w (a :: L) >>> w = lanes w L := by
-  rw [lanes_cons, Nat.shiftRight_eq_div_pow, Nat.add_mul_div_left _ _ (Nat.two_pow_pos w),
-    Nat.div_eq_of_lt ha, Nat.zero_add]
-
 /-- A zero digit at the end changes nothing. -/
 theorem lanes_append_zero {w : Nat} : ∀ L : List Nat, lanes w (L ++ [0]) = lanes w L
   | [] => by simp
   | a :: L => by simp [lanes_append_zero L]
-
-/-- Two lanes of `w` bits are one lane of `2 w` bits. -/
-theorem lanes_pair {w a b : Nat} {L : List Nat} :
-    lanes w (a :: b :: L) = (a + 2 ^ w * b) + 2 ^ (2 * w) * lanes w L := by
-  simp only [lanes_cons]
-  rw [show 2 * w = w + w by omega, Nat.pow_add]
-  ring
 
 /-- A number below `2 ^ (w n)` is the number of its `n` digits in base `2 ^ w`. -/
 theorem lanes_digits {w : Nat} : ∀ (n x : Nat), x < 2 ^ (w * n) →
@@ -315,10 +299,7 @@ theorem and_15 {x : Nat} (h : x < 16) : x &&& 15 = x := and_ones (w := 4) h
 
 theorem and_255 {x : Nat} (h : x < 256) : x &&& 255 = x := and_ones (w := 8) h
 
-/-- **The digit sum of the code.**
-
-The code sums the 36 digits of 4 bits of `a` below bit 256 in four SWAR steps, and the result is
-their sum. -/
+/-- **The digit sum of the code.** Its four SWAR steps sum the 36 top digits of 4 bits of `a`. -/
 theorem swar_sum (a : Nat) :
     let X := (a / 2 ^ 112 &&& M1) + (a / 2 ^ 116 &&& M1)
     (((X &&& M2) + (X / 2 ^ 8 &&& M2)) * K % 2 ^ 256 / 2 ^ 128 % 2 ^ 16) =

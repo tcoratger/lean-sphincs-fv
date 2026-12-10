@@ -1,15 +1,13 @@
 module
 
-public import LeanSphincsFv.Tree.StepsTree
+public import LeanSphincsFv.Steps
 
 /-!
 # One level of a tree
 
-A level of a tree writes its address word at 8, hashes the 76 bytes from 0, and writes the hash
-and the next sibling at 0x28 and 0x3a, in the order of the bit of the index at the level.
-
-The bytes of a level are the same at every place of the code but for its height, the offset of
-its sibling, and the forms of two pushes.
+- A level writes its address word at 8 and hashes the 76 bytes from 0.
+- It writes the hash and the next sibling at 0x28 and 0x3a, in the order of the index bit.
+- Its bytes differ between places only in the height, the sibling offset and two pushes.
 -/
 
 @[expose] public section
@@ -59,16 +57,22 @@ def copyBytes : List UInt8 := [0x83, 0x01, 0x90, 0x60, 0x62, 0x03, 0x37]
 def levelBytes (z o : Nat) : List UInt8 :=
   headBytes ++ shiftBytes z ++ midBytes z ++ storeBytes ++ offBytes o ++ copyBytes
 
+/-! ## Facts of memory -/
+
+/-- Each write of a tree keeps the facts apart from the 82 bytes from 8 that the trees write. -/
+theorem keep_tree {F : List (Nat × ByteArray)} (hF : ∀ f ∈ F, Apart 8 0x52 f = true) {s l : Nat}
+    (h1 : 8 ≤ s := by omega) (h2 : s + l ≤ 0x5a := by omega) : F.flatMap (outside s l) = F :=
+  flatMap_outside fun f hf => Apart.mono (hF f hf) h1 h2
+
 /-! ## Words of a level -/
 
-/-- The address word of the level of height `z`: `base`, the shifted index `s`, and `z` in
-word 2. -/
+/-- The address word of the level of height `z`: `base`, the shifted index `s`, `z` in word 2. -/
 def levelWord (base s : U256) (z : Nat) : U256 :=
   bitwiseOr (bitwiseOr base s) (BitVec.ofNat 256 (z * 2 ^ 32))
 
-/-- The hash of a level, over the 8 bytes `P8`, the address word and the two values. -/
-def levelHash (P8 : ByteArray) (w : U256) (X Y : ByteArray) : U256 :=
-  keccak (P8 ++ (wordBytes w ++ (X ++ Y)))
+/-- The hash of a level, over the 8 bytes `B`, the address word and the two values. -/
+def levelHash (B : ByteArray) (w : U256) (X Y : ByteArray) : U256 :=
+  keccak (B ++ (wordBytes w ++ (X ++ Y)))
 
 /-- The place of the hash for a bit: 0x3a when it is set, else 0x28. -/
 def place (b : Bool) : Nat := if b then 0x3a else 0x28
@@ -87,21 +91,12 @@ theorem getByte_bit (x : U256) :
   unfold bit place
   split <;> simp_all <;> decide
 
-/-- A shift by a number below 256 is the shift of the word. -/
-theorem bitwiseShr_ofNat {z : Nat} (hz : z < 256) (t : U256) :
-    bitwiseShr (BitVec.ofNat 256 z) t = t >>> z := by
-  simp [bitwiseShr, Nat.mod_eq_of_lt (show z < 2 ^ 256 by omega), hz]
-
 /-- The 76 bytes that a level hashes, read along its facts. -/
-theorem readFacts_level {P8 W X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8)
-    (hW : W.size = 32) (hX : X.size = 18) (hY : Y.size = 18) :
-    readFacts ((8, W) :: (0x28, X) :: (0x3a, Y) :: (0, P8) :: F) 0 0x4c =
-      some (P8 ++ (W ++ (X ++ Y))) := by
-  repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false, Bool.and_true,
-    Bool.and_false, hP, hW, hX, hY, memoryReadBytes_of_size hP,
-    memoryReadBytes_of_size hW, memoryReadBytes_of_size hX, memoryReadBytes_of_size hY,
-    Nat.zero_add, Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff,
-    Nat.reduceEqDiff, ↓reduceIte, Option.map_some, Nat.sub_zero, Nat.sub_self])
+theorem readFacts_level {B W X Y : ByteArray} {F : List (Nat × ByteArray)}
+    (hB : B.size = 8) (hW : W.size = 32) (hX : X.size = 18) (hY : Y.size = 18) :
+    readFacts ((8, W) :: (0x28, X) :: (0x3a, Y) :: (0, B) :: F) 0 0x4c =
+      some (B ++ (W ++ (X ++ Y))) := by
+  sp_read [hB, hW, hX, hY]
   done
 
 /-! ## The segments of a level -/
@@ -123,10 +118,10 @@ theorem headSeg (h : CodeAt pc headBytes) {p q t base A : U256} (hrest : rest.le
   have p1 : pushData CODE (pc + 1) 32 = K_WORD := by rw [hp 1 32 (by decide)]; decide
   have p34 : pushData CODE (pc + 34) 1 = 1 := by rw [hp 34 1 (by decide)]; decide
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p34, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p34, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   exact Triple.of_imp fun _ h => h
 
 /-- The shift of the index by the height `z`. -/
@@ -144,9 +139,9 @@ theorem shiftSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (shiftByt
     simp only [shiftBytes, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd]
       at hl hg hp ⊢
     rw [show pc = pc + 0 from rfl]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    rw [show (1 : U256) = BitVec.ofNat 256 1 from rfl, bitwiseShr_ofNat (by decide)]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    rw [bitwiseShr_eq, show (1 : U256).toNat = 1 from rfl]
     exact Triple.of_imp fun _ h => h
   · simp only [shiftBytes, h1, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd]
       at hl hg hp ⊢
@@ -154,9 +149,9 @@ theorem shiftSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (shiftByt
       rw [hp 0 1 (by decide)]
       simp [EthLib.Base.ByteOrder.ofBE_cons, Nat.mod_eq_of_lt hz]
     rw [show pc = pc + 0 from rfl]
-    tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    rw [bitwiseShr_ofNat hz]
+    sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    rw [bitwiseShr_eq, show (BitVec.ofNat 256 z).toNat = z from Nat.mod_eq_of_lt (by omega)]
     exact Triple.of_imp fun _ h => h
 
 /-- The address word written at 8, the bit of the index, and the hash of the level. -/
@@ -183,19 +178,19 @@ theorem midSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (midBytes z
     rw [hp 15 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
   have hF8 := keep_tree hF (s := 8) (l := 32)
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p10, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, hP, hF8, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p10, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, hP, hF8, List.getD_cons_succ, List.getD_cons_zero]
   simp only [Nat.zero_add, Nat.le_refl, decide_true, ↓reduceIte, List.cons_append,
     List.nil_append]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p15, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p15, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   refine Triple.seq (keccak256_known_read (start := 0) (length := 0x4c) (hl 18 (by decide))
     (by simpa using hg 18 (by decide) (hl 18 (by decide)))
     (readFacts_level hP (size_wordBytes _) hX hY) (by evm_mem <;> omega)) ?_
@@ -217,8 +212,8 @@ theorem storeSeg (h : CodeAt pc storeBytes) (b : Bool) {hh : U256} {stack : List
   simp only [storeBytes, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg
   rw [show pc = pc + 0 from rfl]
   cases b <;> simp only [place, Bool.false_eq_true, ↓reduceIte] <;>
-  · tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     exact Triple.of_imp fun _ h => h
 
 /-- The push of the offset `o` of the sibling. -/
@@ -237,7 +232,7 @@ theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U2
     obtain rfl := hy rfl
     simp only [offBytes, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg ⊢
     rw [show pc = pc + 0 from rfl]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     exact Triple.of_imp fun _ h => h
   by_cases h2 : o < 256
   · simp only [offBytes, h1, h2, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd]
@@ -246,7 +241,7 @@ theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U2
       rw [hp 0 1 (by decide)]
       simp [EthLib.Base.ByteOrder.ofBE_cons, Nat.mod_eq_of_lt h2]
     rw [show pc = pc + 0 from rfl]
-    tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
     exact Triple.of_imp fun _ h => h
   · simp only [offBytes, h1, h2, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd]
       at hl hg hp ⊢
@@ -257,7 +252,7 @@ theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U2
       congr 1
       omega
     rw [show pc = pc + 0 from rfl]
-    tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
     exact Triple.of_imp fun _ h => h
 
 /-- The sibling copied from the calldata at the other place. -/
@@ -276,12 +271,12 @@ theorem copySeg (h : CodeAt pc copyBytes) (b : Bool) {o p : U256}
     rw [hp 3 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
   rw [show pc = pc + 0 from rfl]
   cases b <;> simp only [place, Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte] <;>
-  · tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, p3, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p3, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     exact Triple.of_imp fun _ h => h
 
 /-! ## A whole level -/
@@ -305,8 +300,9 @@ def LEVEL_GAS : Nat := 128
 
 /-- A level of height `z`, from the two values at 0x28 and 0x3a to the next two.
 
-It hashes `P8`, the address word at its height and the two values, then writes the hash and the
-sibling `o` bytes after the path, in the order of bit `z` of the index `t`. -/
+It hashes the two values under its address word.
+
+It writes the hash and the sibling `o` bytes after the path, in the order of bit `z` of `t`. -/
 theorem levelStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (levelBytes z o))
     (hz : z < 256) (ho : o < 65536) {p t base A : U256} {P8 X Y : ByteArray}
     {F : List (Nat × ByteArray)} (hP : P8.size = 8) (hX : X.size = 18) (hY : Y.size = 18)

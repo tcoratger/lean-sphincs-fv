@@ -6,8 +6,7 @@ public import LeanSphincsFv.Body.Roots
 /-!
 # The FORS key of the body
 
-The hash of the 16 stored roots, cut to 18 bytes, is the FORS key that the scheme computes from
-the signature.
+- The first 18 bytes of the hash of the 16 stored roots are the scheme's FORS key.
 -/
 
 @[expose] public section
@@ -30,8 +29,9 @@ theorem rootsBytes_toList (rs : List U256) :
       List.drop_zero, List.map_append, List.flatten_append]
     simp
 
-/-- **The FORS key.** The hash of `P[0..8]`, the address of the FORS roots and the 16 roots stored,
-cut to 18 bytes, is the FORS key of the scheme from the signature. -/
+/-- **The FORS key.** The hash of the stored roots, cut to 18 bytes, is the scheme's FORS key.
+
+The hash covers `P[0..8]`, the address of the FORS roots and the 16 roots. -/
 theorem forsKey {Pw d p : U256} {rs : List U256} (hrs : rs.length = 16)
     (hok : RootsOk message Pw d p rs) :
     (wordBytes (keccak (rootsPreimage Pw (rootsWord Pw d) rs))).data.toList.take 18 =
@@ -58,7 +58,7 @@ theorem forsKey {Pw d p : U256} {rs : List U256} (hrs : rs.length = 16)
     rw [List.length_map] at h1
     rw [List.getElem_map, List.getElem_map, List.getElem_range]
     have hi := hok i h1
-    rw [← EthLib.Base.toList_eq_data_toList, hi, forsRoot]
+    rw [hi, forsRoot]
     have hi16 : i < 16 := by omega
     have hslice : (((((bufferRead message.data p.toNat 5646).drop 18).take 3168).drop
         (i * 198)).take 198) = bufferRead message.data (p.toNat + 18 + 198 * i) 198 := by

@@ -6,10 +6,8 @@ public import LeanSphincsFv.Body.Layers
 /-!
 # The address words of the body, as addresses of the scheme
 
-Each address word of the body is an OR of masked parts of `P` and of the digest.
-
-Its number is the sum of the parts, and its bytes are the tail of `P`, then the address of the
-scheme.
+- The number of an address word is the sum of its masked parts.
+- Its bytes are the tail of `P`, then the address of the scheme.
 -/
 
 @[expose] public section
@@ -39,7 +37,7 @@ theorem or_disj {a b k : Nat} (hb : b < 2 ^ k) : a * 2 ^ k ||| b = a * 2 ^ k + b
 
 /-- Bytes of numbers equal modulo `256 ^ n` are equal. -/
 theorem be_eq_of_mod {n x y : Nat} (h : x % 256 ^ n = y % 256 ^ n) : Spec.be n x = Spec.be n y := by
-  rw [← toList_toBE, ← toList_toBE, ← EthLib.Base.ByteOrder.toBE_mod, h,
+  rw [← toList_toBE_eq_be, ← toList_toBE_eq_be, ← EthLib.Base.ByteOrder.toBE_mod, h,
     EthLib.Base.ByteOrder.toBE_mod]
 
 /-- The 32 bytes of an address word: the 10 bytes of the tail of `P`, then the address. -/
@@ -90,18 +88,6 @@ theorem or_mid {A M L j k : Nat} (hA : A % 2 ^ k = 0) (hM : M % 2 ^ j = 0) (hMk 
       exact this)]
   omega
 
-/-- SHL by fewer than 256 bits multiplies by a power of 2, modulo `2 ^ 256`. -/
-theorem toNat_bitwiseShl {k : Nat} (hk : k < 256) (x : U256) :
-    (bitwiseShl (BitVec.ofNat 256 k) x).toNat = x.toNat * 2 ^ k % 2 ^ 256 := by
-  have h : (BitVec.ofNat 256 k).toNat = k := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
-  unfold bitwiseShl
-  rw [h, ite_eq_left hk, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
-
-/-- The number of an OR of words is the OR of their numbers. -/
-theorem toNat_bitwiseOr (x y : U256) : (bitwiseOr x y).toNat = x.toNat ||| y.toNat :=
-  BitVec.toNat_or x y
-
 /-! ## The words of the body -/
 
 section Words
@@ -125,7 +111,8 @@ abbrev leaf1 : Nat := d.toNat / 2 ^ 72 % 2 ^ 5
 
 /-- The tail of `P` in the 10 high bytes of a word. -/
 theorem toNat_tailWord : (tailWord Pw).toNat = tailN Pw * 2 ^ 176 := by
-  rw [tailWord, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl (by decide),
+  rw [tailWord, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl,
+    show (64#256 : U256).toNat = 64 from rfl,
     show (115792089237316195423570889227716603735216337268951367145133607836717993164800#256 :
       U256).toNat = (2 ^ 80 - 1) * 2 ^ 176 from rfl, and_mask]
   have := Pw.isLt
@@ -135,7 +122,7 @@ theorem toNat_tailWord : (tailWord Pw).toNat = tailN Pw * 2 ^ 176 := by
 /-- The tree of the bottom layer, at byte 16 of a word. -/
 theorem toNat_treeBits0 : (bitwiseAnd (bitwiseShl 32#256 d)
     170141163178059628080016879768632819712#256).toNat = tree0 d * 2 ^ 104 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl (by decide),
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (32#256 : U256).toNat = 32 from rfl,
     show (170141163178059628080016879768632819712#256 : U256).toNat = (2 ^ 23 - 1) * 2 ^ 104
       from rfl, and_mask]
   have := d.isLt
@@ -150,7 +137,7 @@ theorem toNat_leafBits0 : (bitwiseAnd d 571849066284996100096#256).toNat = leaf0
 /-- The tree of the middle layer, at byte 16 of a word. -/
 theorem toNat_treeBits1 : (bitwiseAnd (bitwiseShl 27#256 d)
     5316891700730059839944804293870092288#256).toNat = tree1 d * 2 ^ 104 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl (by decide),
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (27#256 : U256).toNat = 27 from rfl,
     show (5316891700730059839944804293870092288#256 : U256).toNat = (2 ^ 18 - 1) * 2 ^ 104
       from rfl, and_mask]
   have := d.isLt
@@ -160,14 +147,14 @@ theorem toNat_treeBits1 : (bitwiseAnd (bitwiseShl 27#256 d)
 /-- The leaf of the middle layer, in the key pair of a word. -/
 theorem toNat_leafBits1 : (bitwiseAnd (bitwiseShr 8#256 d) 571849066284996100096#256).toNat =
     leaf1 d * 2 ^ 64 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr (by decide),
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr, show (8#256 : U256).toNat = 8 from rfl,
     show (571849066284996100096#256 : U256).toNat = (2 ^ 5 - 1) * 2 ^ 64 from rfl, and_mask]
   simp only [leaf1, Nat.div_div_eq_div_mul, ← Nat.pow_add]
 
 /-- The leaf of the top layer, in the key pair of a word. -/
 theorem toNat_leafBits2 : (bitwiseAnd (bitwiseShr 13#256 d) 4835684831714442989273088#256).toNat =
     tree1 d * 2 ^ 64 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr (by decide),
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr, show (13#256 : U256).toNat = 13 from rfl,
     show (4835684831714442989273088#256 : U256).toNat = (2 ^ 18 - 1) * 2 ^ 64 from rfl, and_mask]
   simp only [tree1, Nat.div_div_eq_div_mul, ← Nat.pow_add]
 
@@ -261,8 +248,7 @@ theorem drop_PL : (PL Pw).drop 8 = Spec.be 10 (tailN Pw) := by
     List.drop_left' (length_be _ _)]
   exact be_eq_of_mod (by simp only [tailN, Nat.reducePow]; omega)
 
-/-- An address word whose number is the tail of `P`, then the fields of an address, has the
-bytes of the tail, then the address. -/
+/-- An address word numbered as the tail of `P` and an address has their bytes, in order. -/
 theorem wordBytes_adrs {w : U256} {layer tree typ kp : Nat} (hl : layer < 2 ^ 8)
     (htr : tree < 2 ^ 64) (hty : typ < 2 ^ 8) (hkp : kp < 2 ^ 32)
     (h : w.toNat = tailN Pw * 2 ^ 176 + layer * 2 ^ 168 + tree * 2 ^ 104 + typ * 2 ^ 96 +

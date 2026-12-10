@@ -5,10 +5,8 @@ public import LeanSphincsFv.Steps
 /-!
 # One hash of a chain
 
-A step of a chain writes its index at 0x27 and its value at 0x28, then hashes the 58 bytes
-from 0.
-
-The 43 bytes of a step are the same at every place of the code but the index.
+- A step writes its index at 0x27 and its value at 0x28, then hashes the 58 bytes from 0.
+- The 43 bytes of a step are the same at every place of the code but the index.
 -/
 
 @[expose] public section
@@ -21,8 +19,7 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open NatCode (natByte)
 
-/-- The code holds the end of a step at `pc`: PUSH1 0x27, MSTORE, PUSH1 0x28, MSTORE, PUSH1 0x3a,
-PUSH0, KECCAK256. -/
+/-- The code holds the end of a step at `pc`: two stores, then the hash of 0x3a bytes from 0. -/
 def TailAt (pc : Nat) : Prop :=
   pc + 10 ≤ CODE_SIZE ∧
   natByte CODE_NUMBER CODE_SIZE pc = 0x60 ∧
@@ -36,8 +33,7 @@ def TailAt (pc : Nat) : Prop :=
   natByte CODE_NUMBER CODE_SIZE (pc + 8) = 0x5f ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 9) = 0x20
 
-/-- The code holds the step of index `j` at `pc`: PUSH32 of `j` in its high byte, then the end of
-a step. -/
+/-- The code holds the step of index `j` at `pc`: PUSH32 of `j` in its high byte, then the end. -/
 def StepAt (pc j : Nat) : Prop :=
   pc + 33 ≤ CODE_SIZE ∧
   natByte CODE_NUMBER CODE_SIZE pc = 0x7f ∧
@@ -51,48 +47,29 @@ def StepAt0 (pc : Nat) : Prop :=
 /-- The word that a step of index `j` writes at 0x27: `j` in its high byte. -/
 def indexWord (j : Nat) : U256 := BitVec.ofNat 256 (j * 2 ^ 248)
 
-/-- The word that the step of index `j` hashes to, from the 39 bytes `A` and the value `v`.
-
-It hashes `A`, the byte `j`, then the 18 high bytes of `v`. -/
+/-- The hash of the step of index `j`: of `A`, the byte `j`, then the 18 high bytes of `v`. -/
 def stepWord (A : ByteArray) (j : Nat) (v : U256) : U256 :=
   keccak (A ++ (memoryReadBytes (wordBytes (indexWord j)) 0 1 ++
     memoryReadBytes (wordBytes v) 0 18))
-
-/-- The facts apart from a range are what a write to it keeps. -/
-theorem flatMap_outside {F : List (Nat × ByteArray)} {s l : Nat}
-    (h : ∀ f ∈ F, Apart s l f = true) : F.flatMap (outside s l) = F := by
-  induction F with
-  | nil => rfl
-  | cons f F ih =>
-    rw [List.flatMap_cons, ih fun g hg => h g (List.mem_cons_of_mem _ hg)]
-    simp [outside, h f List.mem_cons_self]
-
-/-- A fact apart from a range is apart from a smaller range in it. -/
-theorem Apart.mono {s l s' l' : Nat} {f : Nat × ByteArray} (h : Apart s l f = true)
-    (h1 : s ≤ s') (h2 : s' + l' ≤ s + l) : Apart s' l' f = true := by
-  simp only [Apart, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  omega
 
 /-- The 58 bytes that a step hashes, read along its facts. -/
 theorem readFacts_step {A B v : ByteArray} {F : List (Nat × ByteArray)} (hA : A.size = 0x27)
     (hB : B.size = 1) (hv : v.size = 32) :
     readFacts ((0x28, v) :: (0x27, B) :: (0, A) :: F) 0 58 =
       some (A ++ (B ++ memoryReadBytes v 0 18)) := by
-  repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false, Bool.and_true,
-    hA, hB, hv, memoryReadBytes_of_size hA, memoryReadBytes_of_size hB, Nat.zero_add,
-    Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff,
-    ↓reduceIte, Option.map_some, Nat.sub_zero, Nat.sub_self])
+  sp_read [hA, hB, hv]
   done
 
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- The end of a step hashes the value under the index word, and keeps the facts.
-
-The 39 bytes before the index are `A`, and the other facts lie apart from 0x27 to 0x48. -/
+/-- The end of a step hashes the value under the index word, and keeps the facts. -/
 theorem tailStep {pc j : Nat} (hs : TailAt pc) (hfork : .shapella ≤ fork) {v : U256}
     {rest : List U256} {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    -- The 39 bytes before the index.
+    (hA : A.size = 0x27)
+    -- The other facts lie apart from 0x27 to 0x48.
+    (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
     (hrest : rest.length ≤ 1020) (hgas : 59 ≤ gas) :
     Hoare fork (Known CODE message pc (indexWord j :: v :: rest) size ((0, A) :: F) gas state
         substate returnData)

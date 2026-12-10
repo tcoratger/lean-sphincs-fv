@@ -6,10 +6,8 @@ public import LeanSphincsFv.Body.Final
 /-!
 # The layers of the body against the scheme
 
-Each layer calls the one-time key subroutine, returns the word 0 on a zero flag, and otherwise
-climbs its tree.
-
-The top layer then returns the word of the checks of the root and of the padding.
+- Each layer runs its one-time key, returns 0 on a zero flag, and otherwise climbs its tree.
+- The top layer then returns the word of the checks of the root and of the padding.
 -/
 
 @[expose] public section
@@ -86,8 +84,7 @@ theorem run_verifyLayer_calldata (data : ByteArray) (P M : List UInt8) (index la
             (Spec.chunks (bufferRead data (o + 652) (n - 652)) 18)) := by
   rw [run_verifyLayer, take_bufferRead _ _ hn, drop_bufferRead _ _ hn]
 
-/-- **The top layer.** The one-time key of the top layer, then on a nonzero flag its path and the
-checks of the root and of the padding. -/
+/-- **The top layer.** Its one-time key, then on a nonzero flag its path and the final checks. -/
 theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts) (hgas : WOTS_GAS + TOP_GAS ≤ budget) :
@@ -124,13 +121,13 @@ theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
   · rw [ite_eq_left hok]
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord2 (tailWord Pw) d) M
         (add p 4670#256))) = 0 := by rw [isZero, ite_eq_right hok]
-    have hbP : (wordBytes (pathWord2 (tailWord Pw))).toList =
+    have hbP : (wordBytes (pathWord2 (tailWord Pw))).data.toList =
         (PL Pw).drop 8 ++ Spec.adrs 2 0 Spec.TREE 0 0 0 := by
-      rw [EthLib.Base.toList_eq_data_toList]
       exact wordBytes_adrs Pw (by decide) (by decide) (by decide) (by decide)
         (by rw [toNat_pathWord2, show Spec.TREE = 2 from rfl]; omega)
     have he : (leafIndex2 d).toNat = tree1 d := by
-      rw [leafIndex2, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr (by decide),
+      rw [leafIndex2, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr,
+        show (77#256 : U256).toNat = 77 from rfl,
         show (262143#256 : U256).toNat = 2 ^ 18 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     have hpp' : (add p 5322#256).toNat = p.toNat + 5322 := toNat_addp (by omega)
     refine Spec.seq (Grown.lift (cost := 82) (fun size gas _ hg => after2 hfork hz hg)
@@ -148,7 +145,7 @@ theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
     convert ha using 3
     simp only [topWord, Option.map_some]
     rw [answerWord_eq]
-    simp only [EthLib.Base.toList_eq_data_toList, he, hpp'] at hr
+    simp only [he, hpp'] at hr
     rw [hr, show p.toNat + 4670 + 652 = p.toNat + 5322 by omega,
       show (976 : Nat) - 652 = 324 from rfl]
 
@@ -161,8 +158,7 @@ def layerWord (V : Option (List UInt8)) (k : List UInt8 → U256) : U256 :=
 /-- The gas of the middle layer after the one-time key: its path and the call of the top. -/
 def MID_GAS : Nat := 88 + PATH5_GAS + 54
 
-/-- **The middle layer.** The one-time key of the middle layer, then on a nonzero flag its path and
-the top layer. -/
+/-- **The middle layer.** Its one-time key, then on a nonzero flag its path and the top layer. -/
 theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts) (hgas : WOTS_GAS + MID_GAS + WOTS_GAS + TOP_GAS ≤ budget) :
@@ -201,13 +197,13 @@ theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
   · rw [ite_eq_left hok]
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord1 (tailWord Pw) d) M
         (add p 3928#256))) = 0 := by rw [isZero, ite_eq_right hok]
-    have hbP : (wordBytes (pathWord1 (treeWord1 (tailWord Pw) d))).toList =
+    have hbP : (wordBytes (pathWord1 (treeWord1 (tailWord Pw) d))).data.toList =
         (PL Pw).drop 8 ++ Spec.adrs 1 (tree1 d) Spec.TREE 0 0 0 := by
-      rw [EthLib.Base.toList_eq_data_toList]
       exact wordBytes_adrs Pw (by decide) (by omega) (by decide) (by decide)
         (by rw [toNat_pathWord1, show Spec.TREE = 2 from rfl]; omega)
     have he : (leafIndex1 d).toNat = leaf1 d := by
-      rw [leafIndex1, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr (by decide),
+      rw [leafIndex1, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr,
+        show (72#256 : U256).toNat = 72 from rfl,
         show (31#256 : U256).toNat = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     have hpp' : (add p 4580#256).toNat = p.toNat + 4580 := toNat_addp (by omega)
     refine Spec.seq (Grown.lift (cost := 88) (fun size gas _ hg => after1 hfork hz hg)
@@ -222,15 +218,14 @@ theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
     refine ⟨?_, hs⟩
     convert ha using 3
     simp only [layerWord, Option.map_some]
-    simp only [EthLib.Base.toList_eq_data_toList, he, hpp'] at hr
+    simp only [he, hpp'] at hr
     rw [hr, show p.toNat + 3928 + 652 = p.toNat + 4580 by omega,
       show (742 : Nat) - 652 = 90 from rfl]
 
 /-- The gas of the bottom layer after the one-time key: its path and the call of the middle. -/
 def BOT_GAS : Nat := 73 + PATH5_GAS + 81
 
-/-- **The bottom layer.** The one-time key of the bottom layer, then on a nonzero flag its path and
-the middle layer. -/
+/-- **The bottom layer.** Its one-time key, then on a nonzero flag its path and the next layer. -/
 theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts)
@@ -271,13 +266,13 @@ theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
   · rw [ite_eq_left hok]
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord0 Pw d) M
         (add p 3186#256))) = 0 := by rw [isZero, ite_eq_right hok]
-    have hbP : (wordBytes (pathWord0 (treeWord0 Pw d))).toList =
+    have hbP : (wordBytes (pathWord0 (treeWord0 Pw d))).data.toList =
         (PL Pw).drop 8 ++ Spec.adrs 0 (tree0 d) Spec.TREE 0 0 0 := by
-      rw [EthLib.Base.toList_eq_data_toList]
       exact wordBytes_adrs Pw (by decide) (by omega) (by decide) (by decide)
         (by rw [toNat_pathWord0, show Spec.TREE = 2 from rfl]; omega)
     have he : (leafIndex0 d).toNat = leaf0 d := by
-      rw [leafIndex0, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr (by decide),
+      rw [leafIndex0, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr,
+        show (64#256 : U256).toNat = 64 from rfl,
         show (31#256 : U256).toNat = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     have hpp' : (add p 3838#256).toNat = p.toNat + 3838 := toNat_addp (by omega)
     refine Spec.seq (Grown.lift (cost := 73) (fun size gas _ hg => after0 hfork hz hg)
@@ -289,7 +284,7 @@ theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
       (by omega)) ?_
     refine (layer1 hfork hp (by simp) (by simp) (by omega)).consequence (fun _ h => h) ?_
     intro evm' ⟨ha, hs⟩
-    simp only [EthLib.Base.toList_eq_data_toList, he, hpp'] at hr
+    simp only [he, hpp'] at hr
     rw [show p.toNat + 3186 + 652 = p.toNat + 3838 by omega,
       show (742 : Nat) - 652 = 90 from rfl, Option.map_some, layerWord.eq_2, ← hr]
     exact ⟨ha, hs⟩

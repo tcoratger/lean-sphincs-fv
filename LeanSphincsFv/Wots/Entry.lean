@@ -6,9 +6,8 @@ public import LeanSphincsFv.Grown
 /-!
 # The one-time key subroutine up to its first chain
 
-From its entry, the subroutine hashes the encoding of the message to the word of the digits,
-writes the two addresses, computes the flag of the digit sum and calls the chain subroutine on
-chain 0.
+- The subroutine hashes the encoding of the message into the word of the digits.
+- It writes the two addresses, computes the flag of the digit sum and runs chain 0.
 -/
 
 @[expose] public section
@@ -23,16 +22,14 @@ open EthLib.Execution.State (TransactionState)
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- The bytes of `P` that a frame of the subroutine knows at 0 and at 0x60: the first 8 bytes of
-the word of `P`. -/
+/-- The bytes of `P` that a frame of the subroutine knows at 0 and at 0x60: `P[0..8]`. -/
 abbrev P8 (Pw : U256) : ByteArray := memoryReadBytes (wordBytes Pw) 0 8
 
 /-- The 8 bytes of `P` have size 8. -/
 theorem size_P8 (Pw : U256) : (P8 Pw).size = 8 :=
   size_memoryReadBytes (by rw [size_wordBytes]; omega)
 
-/-- The word of the digits: Keccak-256 of `P`, the encoding address, the message and the
-counter. -/
+/-- The word of the digits: Keccak-256 of `P`, the address, the message and the counter. -/
 def digitsWord (Pw base M : U256) (counter : ByteArray) : U256 :=
   keccak (P8 Pw ++ (wordBytes (bitwiseOr base 0x7000000000000000000000000#256) ++
     (memoryReadBytes (wordBytes M) 0 18 ++ counter)))
@@ -50,8 +47,7 @@ theorem wots_hash (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : Lis
   iterate 18 sp_stepK
   exact Triple.of_imp fun _ h => h.mono (by simp)
 
-/-- The flag of the digit sum: 1 when the 36 top digits of `dg` sum to 340, else 0, as the code
-computes it with SWAR additions. -/
+/-- The flag of the digit sum, as the code computes it: 1 when the 36 top digits sum to 340. -/
 def okWord (dg : U256) : U256 :=
   equal (bitwiseAnd (bitwiseShr 128#256 (mul (add
     (bitwiseAnd (add (bitwiseAnd (bitwiseShr 112#256 dg) 0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f#256)
@@ -88,17 +84,6 @@ abbrev chainA (Q : ByteArray) (i : Nat) : ByteArray :=
 
 /-- The address of the public key of the one-time key, at 0x68. -/
 abbrev pkWord (base : U256) : U256 := bitwiseOr base 0x1000000000000000000000000#256
-
-/-- A frame of some size knows that no bytes lie at a position within it. -/
-theorem known_addEmpty {code : ByteArray} {pc : Nat} {stack : List U256} {size : Nat}
-    {facts : List (Nat × ByteArray)} {gas : Nat} {evm : Evm fork Nat} {s : Nat}
-    (h : Known code message pc stack size facts gas state substate returnData evm)
-    (hs : s ≤ size) :
-    Known code message pc stack size ((s, .empty) :: facts) gas state substate returnData evm :=
-  ⟨h.1, h.2.1, h.2.2.1, fun fact hf => by
-    rcases List.mem_cons.mp hf with rfl | hf
-    · exact holds_empty (by rw [h.2.1]; exact hs)
-    · exact h.2.2.2 fact hf⟩
 
 /-- The first call of the chain subroutine, on chain 0. -/
 theorem wots_call0 (hfork : .shapella ≤ fork) {dg p base ret ok : U256} {rest : List U256}

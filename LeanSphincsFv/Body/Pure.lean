@@ -5,8 +5,7 @@ public import LeanSphincsFv.Body.Frames
 /-!
 # The scheme's verifier, run, in the order of the code
 
-Run over Keccak-f[1600], each computation of the verifier is a value, so the verifier is a
-composition of values: the digest, the 16 FORS roots and their hash, then the three layers.
+- The digest, the 16 FORS roots and their hash, then the three layers.
 -/
 
 @[expose] public section
@@ -31,20 +30,9 @@ theorem run_forsPkFromSig (P : List UInt8) (tree leaf : Nat) (idx : Nat → Nat)
     List.map_map]
   rfl
 
-/-! ## Bytes of numbers -/
-
-/-- Writing on `a + b` bytes writes the high part on `a` bytes, then the low part on `b`. -/
-theorem be_add (a b x : Nat) : Spec.be (a + b) x = Spec.be a (x / 256 ^ b) ++ Spec.be b x := by
-  rw [← toList_toBE, EthLib.Base.ByteOrder.toList_toBE_add, toList_toBE, toList_toBE]
-
-/-- The number of bytes written on `w` bytes is the number modulo `256 ^ w`. -/
-theorem toNat_be (w x : Nat) : Spec.toNat (Spec.be w x) = x % 256 ^ w := by
-  rw [toNat_eq_ofBE, ofBE_be]
-
 /-! ## The digest -/
 
-/-- The digest of the scheme, run, from the word of its hash: the index of the hypertree leaf
-and the 16 FORS indices. -/
+/-- The digest, run, from its hash word: the index of the hypertree leaf and 16 FORS indices. -/
 theorem run_digest {R P root m : List UInt8} {dw : U256}
     (h : run (Spec.keccak256 (R ++ P ++ root ++ Spec.FRAME ++ m)) = (wordBytes dw).data.toList) :
     run (Spec.digest R P root m) =
@@ -77,8 +65,7 @@ theorem run_digest {R P root m : List UInt8} {dw : U256}
       rw [Nat.div_lt_iff_lt_mul (by positivity)]; norm_num; omega), Nat.div_div_eq_div_mul,
       ← Nat.pow_add, show 96 + (160 - 10 * (c + 1)) = 246 - 10 * c by omega]
 
-/-- One layer of the verifier, run: the one-time key from the signature, then the climb of the
-tree from it. -/
+/-- One layer of the verifier, run: the one-time key, then the climb of the tree from it. -/
 theorem run_verifyLayer (P M s : List UInt8) (index layer : Nat) :
     run (Spec.verifyLayer P index layer M s) =
       (run (Spec.wotsPkFromSig P layer (Spec.position index layer).1

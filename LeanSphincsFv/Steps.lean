@@ -3,17 +3,14 @@ module
 public import LeanSphincsFv.Code
 public import EthLib.Execution.Proofs.Evm.Logic.Known
 public import EthLib.Execution.Proofs.Evm.Logic.Steps
+public import EthLib.Execution.Proofs.Evm.Instructions.Bitwise
 
 /-!
 # Steps over the code
 
-The tactics `sp_step` and `sp_stepK` run one opcode of `CODE`, over exact frames and over frames
-that know ranges of memory.
-
-A jump reads its destination from one list of the valid destinations, checked once by the kernel.
-
-A write that fits in memory takes a rule that keeps the size of memory, so the size may be a
-variable.
+- The tactics run one opcode of the code, over frames that know ranges of memory.
+- A jump reads its destination from one list, checked once by the kernel.
+- A write that fits in memory keeps its size, so the size may be a variable.
 -/
 
 @[expose] public section
@@ -24,6 +21,7 @@ open EthLib.Base (Fork U256)
 open EthLib.Execution.Evm
 open EthLib.Execution.Evm.Logic
 open GasCosts
+open NatCode (natByte)
 
 /-! ## Jump destinations -/
 
@@ -46,6 +44,66 @@ theorem valid_dest {d : Nat} (h : d ∈ CODE_DESTS) :
     isValidJumpDest (validJumpDestinations CODE) d = true := by
   rw [CODE, NatCode.isValidJumpDest_ofNat_iff, jumpDests_code]
   exact h
+
+/-! ## Blocks of the code at any position -/
+
+/-- The code holds `bytes` from `pc`. -/
+def CodeAt (pc : Nat) (bytes : List UInt8) : Prop :=
+  pc + bytes.length ≤ CODE_SIZE ∧
+    ∀ i < bytes.length, natByte CODE_NUMBER CODE_SIZE (pc + i) = bytes.getD i 0
+
+instance (pc : Nat) (bytes : List UInt8) : Decidable (CodeAt pc bytes) := by
+  unfold CodeAt; infer_instance
+
+namespace CodeAt
+
+variable {pc k n : Nat} {bytes : List UInt8}
+
+/-- The size of the code. -/
+theorem size_code : CODE.size = CODE_SIZE := NatCode.size_ofNat _ _
+
+/-- A position of the block lies inside the code. -/
+theorem lt (h : CodeAt pc bytes) (hk : k < bytes.length) : pc + k < CODE.size := by
+  rw [size_code]; have := h.1; omega
+
+/-- The code holds the byte of the block at each of its positions. -/
+theorem get (h : CodeAt pc bytes) (hk : k < bytes.length) (hl : pc + k < CODE.size) :
+    CODE[pc + k] = bytes.getD k 0 := by
+  exact (NatCode.getElem_ofNat _ _ _ _).trans (h.2 k hk)
+
+/-- The data of a PUSH of the block is the number of its bytes in the block. -/
+theorem push (h : CodeAt pc bytes) (hk : k + n < bytes.length) :
+    pushData CODE (pc + k) n =
+      BitVec.ofNat 256 (EthLib.Base.ByteOrder.ofBE
+        ((List.range n).map fun j => bytes.getD (k + 1 + j) 0)) := by
+  unfold pushData
+  rw [bufferRead_eq]
+  refine congrArg (fun l => BitVec.ofNat 256 (EthLib.Base.ByteOrder.ofBE l)) ?_
+  refine List.map_congr_left fun j hj => ?_
+  rw [List.mem_range] at hj
+  refine (NatCode.byteAtOrZero_ofNat _ _ _).trans ?_
+  rw [show pc + k + 1 + j = pc + (k + 1 + j) by omega]
+  exact h.2 _ (by omega)
+
+/-- A block of two parts holds its first part. -/
+theorem left {more : List UInt8} (h : CodeAt pc (bytes ++ more)) : CodeAt pc bytes := by
+  refine ⟨by have := h.1; simp at this; omega, fun i hi => ?_⟩
+  have := h.2 i (by simp; omega)
+  rwa [List.getD_eq_getElem?_getD, List.getElem?_append_left hi,
+    ← List.getD_eq_getElem?_getD] at this
+
+/-- A block of two parts holds its second part after the first. -/
+theorem right {more : List UInt8} (h : CodeAt pc (bytes ++ more)) :
+    CodeAt (pc + bytes.length) more := by
+  refine ⟨by have := h.1; simp at this; omega, fun i hi => ?_⟩
+  have := h.2 (bytes.length + i) (by simp; omega)
+  rwa [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), Nat.add_sub_cancel_left,
+    ← List.getD_eq_getElem?_getD, ← Nat.add_assoc] at this
+
+/-- A block at a position equal to another is at that position. -/
+theorem of_pc {pc' : Nat} (h : CodeAt pc bytes) (e : pc = pc') : CodeAt pc' bytes := e ▸ h
+
+end CodeAt
 
 /-! ## Writes that fit in memory -/
 
@@ -89,12 +147,39 @@ theorem calldatacopy_known_fit {start offset length : U256} {rest : List U256}
   rw [h0] at h
   simpa using h
 
+/-! ## Facts of memory -/
+
+/-- The facts apart from a range are what a write to it keeps. -/
+theorem flatMap_outside {F : List (Nat × ByteArray)} {s l : Nat}
+    (h : ∀ f ∈ F, Apart s l f = true) : F.flatMap (outside s l) = F := by
+  induction F with
+  | nil => rfl
+  | cons f F ih =>
+    rw [List.flatMap_cons, ih fun g hg => h g (List.mem_cons_of_mem _ hg)]
+    simp [outside, h f List.mem_cons_self]
+
+/-- A fact apart from a range is apart from a smaller range in it. -/
+theorem Apart.mono {s l s' l' : Nat} {f : Nat × ByteArray} (h : Apart s l f = true)
+    (h1 : s ≤ s') (h2 : s' + l' ≤ s + l) : Apart s' l' f = true := by
+  simp only [Apart, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
+  omega
+
+/-- A frame of some size knows that no bytes lie at a position within it. -/
+theorem known_addEmpty {code : ByteArray} {pc : Nat} {stack : List U256} {size : Nat}
+    {facts : List (Nat × ByteArray)} {gas : Nat} {evm : Evm fork Nat} {s : Nat}
+    (h : Known code message pc stack size facts gas state substate returnData evm)
+    (hs : s ≤ size) :
+    Known code message pc stack size ((s, .empty) :: facts) gas state substate returnData evm :=
+  ⟨h.1, h.2.1, h.2.2.1, fun fact hf => by
+    rcases List.mem_cons.mp hf with rfl | hf
+    · exact holds_empty (by rw [h.2.1]; exact hs)
+    · exact h.2.2.2 fact hf⟩
+
 /-! ## The stepping tactics -/
 
 open Lean.Parser.Tactic
 
-/-- Proves that a jump destination of the code is valid, from a hypothesis or from the list of its
-destinations. -/
+/-- Proves that a jump destination is valid, from a hypothesis or from the list of destinations. -/
 syntax "sp_dest" : tactic
 
 macro_rules
@@ -108,8 +193,7 @@ syntax "sp_code" : tactic
 macro_rules
   | `(tactic| sp_code) => `(tactic| evm_code [CODE, CODE_NUMBER, CODE_SIZE])
 
-/-- Proves that the condition of a JUMPI is zero or not, by evaluation, from a hypothesis, or by the
-rewrite rules `ls`. -/
+/-- Proves that the condition of a JUMPI is zero or not, by evaluation or by the rules `ls`. -/
 syntax "sp_cond" " [" simpLemma,* "]" : tactic
 
 macro_rules
@@ -139,36 +223,50 @@ macro_rules
          case gas => evm_gas
          case zero => sp_cond [$ls,*])) <;> evm_tidy))
 
-/-- One step of the code over exact frames, then the rewrite rules `ls` on the frame after it. -/
-syntax "sp_step" (" [" simpLemma,* "]")? : tactic
+/-- Proves that a read along the facts of a frame gives some bytes, with their sizes in `ls`. -/
+syntax "sp_read" " [" simpLemma,* "]" : tactic
 
 macro_rules
-  | `(tactic| sp_step) => `(tactic| sp_step [])
-  | `(tactic| sp_step [$ls,*]) => `(tactic| ((first
-      | sp_jump [$ls,*]
-      | evm_step [CODE, CODE_NUMBER, CODE_SIZE]) <;> (try simp only [$ls,*])))
+  -- Each unfolding reads one piece, and a fact of the right size is read whole.
+  | `(tactic| sp_read [$ls,*]) => `(tactic| repeat (rw [readFacts]; simp only [List.find?_cons,
+      decide_true, decide_false, Bool.and_true, Bool.and_false, size_wordBytes,
+      memoryReadBytes_of_size, Nat.zero_add, Nat.min_def, Nat.reduceAdd, Nat.reduceSub,
+      Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte, Option.map_some, Nat.sub_zero,
+      Nat.sub_self, $ls,*]))
 
-/-- One step of the code over frames that know ranges of memory, then the rewrite rules `ls`.
-
-A write that fits in memory keeps its size, which the hypotheses bound by linear arithmetic. -/
-syntax "sp_stepK" (" [" simpLemma,* "]")? : tactic
+/-- MSTORE or CALLDATACOPY inside memory, with the bytes of the code in `cs`. -/
+syntax "sp_write" " [" simpLemma,* "]" : tactic
 
 macro_rules
-  | `(tactic| sp_stepK) => `(tactic| sp_stepK [])
-  | `(tactic| sp_stepK [$ls,*]) => `(tactic| ((first
-      | (refine' Triple.seq (Known.of_at fun _ => ?step) ?next
-         case step => (sp_jump [$ls,*]) <;> exact Triple.of_imp fun _ h => h)
+  | `(tactic| sp_write [$cs,*]) => `(tactic| first
       | (refine' Triple.seq (mstore_known_fit ?lt ?op ?fit ?gas) ?next
-         case lt => sp_code
-         case op => sp_code
+         case lt => evm_code [$cs,*]
+         case op => evm_code [$cs,*]
          case fit => (simp only [BitVec.reduceToNat]; evm_omega)
          case gas => evm_gas)
       | (refine' Triple.seq (calldatacopy_known_fit ?lt ?op ?nz ?fit ?gas) ?next
-         case lt => sp_code
-         case op => sp_code
+         case lt => evm_code [$cs,*]
+         case op => evm_code [$cs,*]
          case nz => evm_decide
          case fit => (simp only [BitVec.reduceToNat]; evm_omega)
-         case gas => (evm_mem <;> evm_gas))
+         case gas => (evm_mem <;> evm_gas)))
+
+/-- One step over frames that know ranges of memory, then the rewrite rules `ls`.
+
+- A write that fits in memory keeps its size, bounded by linear arithmetic.
+- With `at`, the step is in a block at any position, whose bytes `ls` also gives.
+- Without it, the step is at a known position of the code, and may be a jump. -/
+syntax "sp_stepK" (" at")? (" [" simpLemma,* "]")? : tactic
+
+macro_rules
+  | `(tactic| sp_stepK) => `(tactic| sp_stepK [])
+  | `(tactic| sp_stepK at [$ls,*]) => `(tactic| ((first
+      | sp_write [$ls,*]
+      | evm_stepK [$ls,*]) <;> evm_tidyK <;> (try simp only [$ls,*])))
+  | `(tactic| sp_stepK [$ls,*]) => `(tactic| ((first
+      | (refine' Triple.seq (Known.of_at fun _ => ?step) ?next
+         case step => (sp_jump [$ls,*]) <;> exact Triple.of_imp fun _ h => h)
+      | sp_write [CODE, CODE_NUMBER, CODE_SIZE]
       | evm_stepK [CODE, CODE_NUMBER, CODE_SIZE]) <;> evm_tidyK <;> (try simp only [$ls,*])))
 
 end LeanSphincsFv

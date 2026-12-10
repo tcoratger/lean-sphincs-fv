@@ -6,10 +6,8 @@ public import LeanSphincsFv.Spec
 /-!
 # Keccak-256 of EthLib, of lean-sphincs and of the scheme
 
-EthLib's Keccak-256 and lean-sphincs' Keccak-256 give the same bytes on every input.
-
-The scheme's Keccak-256, with its permutation queries answered by Keccak-f[1600], is
-lean-sphincs' Keccak-256.
+- EthLib's and lean-sphincs' Keccak-256 give the same bytes on every input.
+- The scheme's Keccak-256, run over Keccak-f[1600], is lean-sphincs' Keccak-256.
 -/
 
 @[expose] public section

@@ -5,11 +5,9 @@ public import LeanSphincsFv.Tree.Level
 /-!
 # The first level of a tree
 
-A path of a hypertree layer starts from a value on the stack: it writes the value and the first
-sibling in the order of the low bit of the leaf index.
-
-A FORS tree starts from its secret in the calldata: it hashes the secret under the address of its
-leaf, then writes the hash and the first sibling in the order of the low bit of the leaf index.
+- A path starts from a value on the stack.
+- A FORS tree starts from its secret in the calldata, which it hashes into its leaf.
+- Both write the value and the first sibling in the order of the low bit of the leaf index.
 -/
 
 @[expose] public section
@@ -29,8 +27,7 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 
 /-! ## The start of a path -/
 
-/-- JUMPDEST, the stack set out with `Z` in word 2 of the root, the bit, the value written at its
-place and the first sibling copied at the other. -/
+/-- The bytes of the start of a path whose root has height `Z`. -/
 def pathStartBytes (Z : Nat) : List UInt8 :=
   [0x5b, 0x82, 0x60, 0x12, 0x64, UInt8.ofNat Z, 0, 0, 0, 0, 0x95, 0x94, 0x81, 0x93, 0x7f, 0x28,
     0x3a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -39,10 +36,11 @@ def pathStartBytes (Z : Nat) : List UInt8 :=
 /-- The gas of the start of a path. -/
 def PATH_START_GAS : Nat := 58
 
-/-- The start of a path, of height `Z`, from the value `h0` and the leaf index `e`.
+/-- The start of a path of height `Z`, from the value `h0` and the leaf index `e`.
 
-It writes the 18 high bytes of `h0` and the first sibling, at `p` in the calldata, at 0x28 and
-0x3a, in the order of the low bit of `e`. -/
+It writes the 18 high bytes of `h0` and the first sibling at `p` at 0x28 and 0x3a.
+
+Their order is the low bit of `e`. -/
 theorem pathStart {Z : Nat} (h : CodeAt pc (pathStartBytes Z))
     (hZ : Z < 256) {h0 e p base ret : U256} {P8 : ByteArray} {F : List (Nat × ByteArray)}
     (hP : P8.size = 8) (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size)
@@ -80,27 +78,27 @@ theorem pathStart {Z : Nat} (h : CodeAt pc (pathStartBytes Z))
   have hF3 := keep_tree hF (s := 0x28) (l := 18)
   have hF4 := keep_tree hF (s := 0x3a) (l := 18)
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p2, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p4, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p14, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p47, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p2, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p4, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p14, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p47, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   rw [getByte_bit]
   cases b : bit e <;> simp only [place, Bool.false_eq_true, ↓reduceIte, levelLeft, levelRight]
-  · tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, p55, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p55, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     refine Triple.of_imp fun _ hk => hk.mono fun f hf => ?_
     simp only [keep, List.flatMap_cons, outside, Apart, hF1, hF4, size_wordBytes, hP,
       size_memoryReadBytes, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT,
@@ -112,12 +110,12 @@ theorem pathStart {Z : Nat} (h : CodeAt pc (pathStartBytes Z))
     · exact Or.inl rfl
     · simp
     · simp [hf]
-  · tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, p55, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p55, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     refine Triple.of_imp fun _ hk => ?_
     simp only [keep, List.flatMap_cons, outside, Apart, hF2, hF3, size_wordBytes, hP,
       Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, decide_true, decide_false,
@@ -135,8 +133,7 @@ theorem pathStart {Z : Nat} (h : CodeAt pc (pathStartBytes Z))
 
 /-! ## The start of a FORS tree -/
 
-/-- JUMPDEST, the stack set out with 10 in word 2 of the root, the secret written at 0x28 and the
-address word `base ||| t` at 8. -/
+/-- The bytes of the start of a FORS tree, before the hash of its leaf. -/
 def forsPreBytes : List UInt8 :=
   [0x5b, 0x60, 0x12, 0x64, 0x0a, 0, 0, 0, 0, 0x93, 0x80, 0x35, 0x60, 0x28, 0x52, 0x82, 0x84, 0x17,
     0x60, 0x08, 0x52]
@@ -178,19 +175,19 @@ theorem forsPre {t base p ret : U256} (h : CodeAt pc forsPreBytes) {P8 : ByteArr
   have hF1 := keep_tree hF (s := 0x28) (l := 32)
   have hF2 := keep_tree hF (s := 8) (l := 32)
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p3, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p12, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, hP, hF1, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p18, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, hP, hF2, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p3, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p12, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, hP, hF1, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p18, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, hP, hF2, List.getD_cons_succ, List.getD_cons_zero]
   simp only [Nat.zero_add, Nat.le_refl, decide_true, ↓reduceIte, List.cons_append,
     List.nil_append]
   exact Triple.of_imp fun _ h => h
@@ -200,10 +197,7 @@ theorem readFacts_leaf {P8 W V : ByteArray} {F : List (Nat × ByteArray)} (hP : 
     (hW : W.size = 32) (hV : V.size = 32) :
     readFacts ((8, W) :: (0x28, V) :: (0, P8) :: F) 0 0x3a =
       some (P8 ++ (W ++ memoryReadBytes V 0 18)) := by
-  repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false, Bool.and_true,
-    Bool.and_false, hP, hW, hV, memoryReadBytes_of_size hP, memoryReadBytes_of_size hW,
-    Nat.zero_add, Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff,
-    Nat.reduceEqDiff, ↓reduceIte, Option.map_some, Nat.sub_zero, Nat.sub_self])
+  sp_read [hP, hW, hV]
   done
 
 /-- The bit of the index, and the hash of the leaf. -/
@@ -224,10 +218,10 @@ theorem forsLeafSeg (hfork : .shapella ≤ fork) (h : CodeAt pc forsLeafBytes) {
   have p2 : pushData CODE (pc + 2) 1 = 0x3a := by
     rw [hp 2 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p2, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p2, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   refine Triple.seq (keccak256_known_read (start := 0) (length := 0x3a) (hl 5 (by decide))
     (by simpa using hg 5 (by decide) (hl 5 (by decide)))
     (readFacts_leaf hP (size_wordBytes _) (size_wordBytes _)) (by evm_mem <;> omega)) ?_
@@ -238,9 +232,9 @@ theorem forsLeafSeg (hfork : .shapella ≤ fork) (h : CodeAt pc forsLeafBytes) {
 /-- The gas of the start of a FORS tree. -/
 def FORS_START_GAS : Nat := 132
 
-/-- The start of a FORS tree: the leaf of the secret at `p` in the calldata, under the address
-word `base ||| t`, written with the first sibling at 0x28 and 0x3a in the order of the low bit
-of `t`. -/
+/-- The start of a FORS tree: the leaf of the secret at `p`, under the address `base ||| t`.
+
+It writes the leaf and the first sibling at 0x28 and 0x3a, in the order of the low bit of `t`. -/
 theorem forsStart (hfork : .shapella ≤ fork) (h : CodeAt pc forsStartBytes) {t base p ret : U256}
     {P8 : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8)
     (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 900)

@@ -3,13 +3,10 @@ module
 public import LeanSphincsFv.Wots.Entry
 
 /-!
-# One round of the one-time key: store the end of a chain, then run the next chain
+# One round of the one-time key
 
-Between two calls of the chain subroutine, the code stores the end of the last chain after the
-ends before it, writes the index of the next chain at 0x23, and calls the subroutine.
-
-A frame between two rounds knows the 39 bytes before the step index, the 35 bytes before the chain
-index, the first 8 bytes of `P` and the address at 0x60, and the ends so far from 0x88.
+- A round stores the end of the last chain after the others, from 0x88.
+- It writes the index of the next chain at 0x23, and runs that chain.
 -/
 
 @[expose] public section
@@ -27,8 +24,7 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 /-- The bound of every write of the subroutine: the end of the last chain end, rounded up. -/
 def WOTS_TOP : Nat := 0x320
 
-/-- The frame at a return point of the chain subroutine, with the end `h` of the last chain on
-the stack, above `S`. -/
+/-- The frame at a return point of the chain subroutine, with the end `h` of the last chain. -/
 def WotsPre (message : Message fork) (pc : Nat) (h : U256) (S : List U256) (A Q P8 W E : ByteArray)
     (budget : Nat) (state : TransactionState) (substate : Substate) (returnData : ByteArray) :
     Evm fork Nat → Prop :=
@@ -71,10 +67,7 @@ theorem readFacts_chainA {Q : ByteArray} {w : U256} {F : List (Nat × ByteArray)
     (hQ : Q.size = 35) :
     readFacts ((0x23, wordBytes w) :: (0, Q) :: F) 0 39 =
       some (Q ++ memoryReadBytes (wordBytes w) 0 4) := by
-  repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false, Bool.and_true,
-    hQ, size_wordBytes, memoryReadBytes_of_size hQ, Nat.zero_add,
-    Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff,
-    ↓reduceIte, Option.map_some, Nat.sub_zero, Nat.sub_self])
+  sp_read [hQ]
 
 /-- The digit word of chain `k`: the word of the digits shifted left by `4 k` bits. -/
 def dShift (dg : U256) (k : Nat) : U256 :=

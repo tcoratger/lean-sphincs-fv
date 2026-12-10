@@ -6,10 +6,8 @@ import all Batteries.Data.List.Basic
 /-!
 # Lists in chunks
 
-The 36 chain values of a signature are its bytes after the counter, in chunks of 18.
-
-The lemmas are those of lean-sphincs (`Proof/Spec/BridgeKeygen.lean`), whose module this library
-does not build.
+- A list of `c * n` elements, in chunks of `n`, is its `c` slices in order.
+- The lemmas copy those of lean-sphincs (`Proof/Spec/BridgeKeygen.lean`), not built here.
 -/
 
 @[expose] public section
