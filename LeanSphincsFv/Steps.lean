@@ -50,7 +50,8 @@ theorem valid_dest {d : Nat} (h : d ∈ CODE_DESTS) :
 /-! ## Writes that fit in memory -/
 
 variable {fork : Fork} {code : ByteArray} {message : Message fork} {pc : Nat}
-  {size : Nat} {facts : List (Nat × ByteArray)} {gas : Nat} {state : EthLib.Execution.State.TransactionState}
+  {size : Nat} {facts : List (Nat × ByteArray)} {gas : Nat}
+  {state : EthLib.Execution.State.TransactionState}
   {substate : Substate} {returnData : ByteArray}
 
 /-- MSTORE inside memory keeps its size and pays 3. -/
@@ -107,6 +108,14 @@ syntax "sp_code" : tactic
 macro_rules
   | `(tactic| sp_code) => `(tactic| evm_code [CODE, CODE_NUMBER, CODE_SIZE])
 
+/-- Proves that the condition of a JUMPI is zero or not, by evaluation, from a hypothesis, or by the
+rewrite rules `ls`. -/
+syntax "sp_cond" " [" simpLemma,* "]" : tactic
+
+macro_rules
+  | `(tactic| sp_cond [$ls,*]) =>
+    `(tactic| first | evm_decide | with_reducible assumption | (simp only [$ls,*]; done))
+
 /-- A jump of the code, over exact frames, then the rewrite rules `ls`. -/
 syntax "sp_jump" (" [" simpLemma,* "]")? : tactic
 
@@ -122,13 +131,13 @@ macro_rules
          case lt => sp_code
          case op => sp_code
          case gas => evm_gas
-         case nz => (first | evm_decide | with_reducible assumption | (simp only [$ls,*]; done))
+         case nz => sp_cond [$ls,*]
          case dest => sp_dest)
       | (refine' Triple.seq (jumpi_of_eq_zero ?lt ?op ?gas ?zero) ?next
          case lt => sp_code
          case op => sp_code
          case gas => evm_gas
-         case zero => (first | evm_decide | with_reducible assumption | (simp only [$ls,*]; done)))) <;> evm_tidy))
+         case zero => sp_cond [$ls,*])) <;> evm_tidy))
 
 /-- One step of the code over exact frames, then the rewrite rules `ls` on the frame after it. -/
 syntax "sp_step" (" [" simpLemma,* "]")? : tactic

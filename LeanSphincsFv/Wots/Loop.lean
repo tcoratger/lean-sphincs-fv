@@ -39,7 +39,8 @@ theorem wots_rounds (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : Li
           (ends data Q dg p n) (budget - roundsGas dg n) state substate returnData)
   | 0, _, budget, _ => Triple.of_imp fun _ h => h
   | n + 1, hn, budget, hb => by
-    have ih := wots_rounds (dg := dg) (p := p) (ok := ok) (ret := ret) hfork hdata hQ hP8 hW hrest n (by omega) budget
+    have ih := wots_rounds (dg := dg) (p := p) (ok := ok) (ret := ret) hfork hdata hQ hP8 hW
+      hrest n (by omega) budget
       (by simp only [roundsGas] at hb; omega)
     have hr := wots_round (i := n + 1) (budget := budget - roundsGas dg n) (dg := dg) (ok := ok)
       (ret := ret)

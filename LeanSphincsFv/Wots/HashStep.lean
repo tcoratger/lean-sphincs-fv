@@ -79,7 +79,8 @@ theorem readFacts_step {A B v : ByteArray} {F : List (Nat × ByteArray)} (hA : A
     readFacts ((0x28, v) :: (0x27, B) :: (0, A) :: F) 0 58 =
       some (A ++ (B ++ memoryReadBytes v 0 18)) := by
   repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false, Bool.and_true,
-    hA, hB, hv, memoryReadBytes_of_size hA, memoryReadBytes_of_size hB, Nat.zero_add, Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff,
+    hA, hB, hv, memoryReadBytes_of_size hA, memoryReadBytes_of_size hB, Nat.zero_add,
+    Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff,
     ↓reduceIte, Option.map_some, Nat.sub_zero, Nat.sub_self])
   done
 
