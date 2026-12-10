@@ -3,9 +3,15 @@ module
 public import LeanSphincsFv.Wots.Chain
 public import LeanSphincsFv.Grown
 
-@[expose] public section
+/-!
+# The one-time key subroutine up to its first chain
 
-set_option linter.unusedSimpArgs false
+From its entry, the subroutine hashes the encoding of the message to the word of the digits,
+writes the two addresses, computes the flag of the digit sum and calls the chain subroutine on
+chain 0.
+-/
+
+@[expose] public section
 
 namespace LeanSphincsFv
 
