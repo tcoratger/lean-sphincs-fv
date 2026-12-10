@@ -1,65 +1,79 @@
 # lean-sphincs-fv
 
-This repository will prove in Lean 4 that the EVM verifier of leanSPHINCS does what the scheme says.
-The verifier is `evm/src/LeanSphincs.sol` in [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs).
+This repository proves in Lean 4 that the EVM verifier of leanSPHINCS answers exactly what the scheme accepts.
+The verifier is `evm/src/LeanSphincs.sol` of [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs).
 The proof is about its runtime bytecode, the 11,582 bytes that `forge build` produces, so the compiler is not trusted.
 
-The work follows the model of the proof of the leanXMSS proof of possession, [ethereum/leanxmss-evm-verifier#19](https://github.com/ethereum/leanxmss-evm-verifier/pull/19), whose main theorem is `answers`.
+## The theorem
+
+The main theorem is `answers`, in `LeanSphincsFv/Main.lean`.
+Its hypotheses are:
+
+- the fork is Shanghai or a later one;
+- the calldata is shorter than `2 ^ 64` bytes;
+- the call has at least 148,015 gas.
+
+The caller, the value, the calldata, the static flag and the state are all free.
+From the first byte of the code, the call then stops, and:
+
+- it returns the ABI word 1 when the call carries no value, the calldata decodes as `verify(bytes32,bytes32,bytes32,bytes32,bytes)`, the padding bytes of `P`, `root` and `m1` are zero, and the scheme accepts the signature;
+- it returns the ABI word 0 for every other call that decodes and carries no value;
+- it reverts with no output otherwise.
+
+In every case, the state it ends with reads as the state it started from, and the substate is kept, so the call writes no log.
+
+The decoding of the calldata is the one that the compiler writes: `decode` in `LeanSphincsFv/Spec.lean` states each of its checks.
+The scheme is `Spec.verify` of lean-sphincs, on the key `P[0..18] ‖ root[0..18]` and the message `m0 ‖ m1[0..4]`, with the permutation of its model answered by its own Keccak-f[1600].
+
+The gas is EthLib's one counter.
+From Glamsterdam, the theorem says nothing about the state gas meter of EIP-8037.
+The bound of 148,015 gas is sound but loose: each call of a subroutine is charged its most expensive path.
 
 ## Where each part comes from
 
-The proof takes each of its two parts from one source, and adds no third.
+The proof takes each of its two parts from one source.
 
-- The EVM comes from [EthLib](https://github.com/ethereum/EthLib): its semantics of every opcode and its gas, and the program logic that steps through a bytecode (`EthLib.Execution.Proofs.Evm.Logic`).
-- The cryptography comes from lean-sphincs (`formal/`): the scheme in `Scheme/Spec.lean`, its Keccak-256 in `Scheme/Keccak.lean`, and the security theorems proved over them.
+- The EVM comes from [EthLib](https://github.com/ethereum/EthLib): the semantics of every opcode and its gas, and the program logic that steps through a bytecode.
+- The cryptography comes from lean-sphincs (`formal/`): the scheme in `Scheme/Spec.lean` and its Keccak-256 in `Scheme/Keccak.lean`.
 
-Nothing about leanSPHINCS goes into EthLib, and nothing in this repository restates the scheme.
+Nothing about leanSPHINCS goes into EthLib, and the repository does not restate the scheme.
+It repeats two things from lean-sphincs, because no library of it exports them without its whole proof stack: three lemmas on `List.toChunks`, and the oracles with which lean-sphincs runs its test vectors.
 
-The two sources meet at one point.
-The EVM's `KECCAK256` opcode is defined with EthLib's Keccak-256, and the scheme hashes with the Keccak-256 of lean-sphincs.
-So the proof needs one bridge theorem: the two functions give the same 32 bytes on every input.
-It has two parts:
+The two sources meet once.
+The `KECCAK256` opcode hashes with EthLib's Keccak-256, and the scheme with the Keccak-256 of lean-sphincs.
+The theorem `keccak256_eq` proves that the two give the same 32 bytes on every input:
 
-1. The sponges agree for any permutation: both are written as `keccak256With f`, so the padding, the reading of lanes and the output are compared once, for every length.
-2. The permutations agree: EthLib's `keccakF` and lean-sphincs' `keccakF1600` are equal on every state, round by round.
+- the two permutations are equal on every state, round by round (`LeanSphincsFv/Keccak/Permutation.lean`);
+- the two sponges pad alike, absorb the same blocks of 136 bytes, and squeeze the same four lanes (`LeanSphincsFv/Keccak/Sponge.lean`).
 
-## The statement
+## How the proof is laid out
 
-The main theorem will have the shape of `answers` in the leanXMSS proof.
-From the first byte of the code, for every caller, calldata and static flag, with enough gas, the call stops and:
+The compiler kept the internal functions of the verifier as subroutines, so each one is proved once, for every caller:
 
-- returns the ABI word `true` when the call carries no value, the calldata is a well-formed call of `verify(bytes32,bytes32,bytes32,bytes32,bytes)`, the padding bytes of `P`, `root` and `m1` are zero, and the scheme's `verify` accepts;
-- returns the ABI word `false` for a well-formed call that the scheme rejects;
-- reverts otherwise;
-- in every case leaves the state and the substate unchanged.
+- `LeanSphincsFv/Tree/`: the FORS subroutine at `0xaa` and the two Merkle path subroutines at `0x228e` and `0x23ec`, from one lemma for a level at any height;
+- `LeanSphincsFv/Wots/`: the chain subroutine at `0x376`, at every digit, and the one-time key subroutine at `0x19f2`, with the sum of its digits;
+- `LeanSphincsFv/Body/`: the dispatcher and the decoding of the calldata, the digest, the 16 FORS calls, the three layers, the answer, and `Spec.verify` rewritten in the order of the code.
 
-The scheme's `verify` is `Spec.verify (P ‖ root) (m0 ‖ m1[0..4]) sig`, with the permutation of the model answered by lean-sphincs' `keccakF1600`.
-lean-sphincs runs its test vectors in the same way (`Tests/Spec.lean`, `keccakF` and `run`).
+Some files are written by the scripts in `tools/`, from the bytecode.
+CI fails if a script writes a different file.
 
-## Evidence so far
+`Checks/Axioms.lean` fails the build if `answers` or `keccak256_eq` rests on anything but Lean's three standard axioms: `propext`, `Classical.choice` and `Quot.sound`.
 
-- EthLib at `9628260d5` and lean-sphincs at `164608fbb` build together: `lake build --wfail` of `LeanSphincsFv.lean`, which imports the program logic and `Scheme.Spec`.
-- Lake picks the VCVio of lean-sphincs (`f1e63c78`), not the one of EthLib (`de1c84d6`). No module that the EVM proofs import depends on VCVio, so the choice changes nothing here.
-- The same mathlib (`fc4f59e57`) and toolchain (`v4.36.0`) on both sides.
-- `forge build` with solc 0.8.33 and the settings of `evm/foundry.toml` gives 11,582 bytes of runtime code.
-- Read by hand against `Spec.verify`: the digest's split into the leaf, the tree and the 16 FORS indices, and the change of tree and leaf from one layer to the next, agree with the contract. This is a reading, not a proof.
+## Versions
 
-## Risks
+- lean-sphincs at `164608fbb`; `evm/` is a copy of its `evm/` at that commit, with tests added (see below).
+- EthLib at `9628260d5`.
+- Lean `v4.36.0`, Mathlib `fc4f59e57`, VCVio `f1e63c78` (the version that lean-sphincs pins; the EVM proofs do not import VCVio).
+- solc 0.8.33 with the settings of `evm/foundry.toml`: the runtime code has SHA-256 `1a8a59a4f2d3ed418c139fa161d7a922d2895bfc87805805ea968a713a0b2c61`.
 
-- The equality of the two permutations is the largest unknown. Two direct attempts on one round timed out, so it needs a proof built step by step: θ, then ρ and π, then χ and ι, each lane by lane.
-- The verifier is unrolled. The FORS trees, the chains and the Merkle paths repeat with different constants, so, as in the leanXMSS proof, their lemmas are written by scripts and checked by the kernel, and CI checks that the scripts write the same files.
-- `via_ir` may inline the internal functions (`fors`, `wots`, `chain`, `path5`, `path18`) or keep them as subroutines. The shape of the bytecode decides between EthLib's subroutine rules and relocated blocks.
-- The ABI decoding of the `bytes` argument, which Solidity adds before the assembly block, has to be stated and proved for every offset, the non-canonical ones included.
-- Gas: a sound upper bound, as in the leanXMSS proof, from the sum of the proved segments.
+The verifier and its build settings are byte-identical to lean-sphincs at `164608fbb`.
+The tests of `evm/test/` add signatures whose digit sum misses the target at each of the three layers, and valid signatures at top-tree leaves of `2 ^ 10` and more.
 
-## Plan
+## Build
 
-1. Write the bytecode as one number, from the forge artifact, with a script and a CI check.
-2. State the main theorem and the scheme's `verify` over `keccakF1600`, and have the statement audited before any proof.
-3. Prove the Keccak bridge.
-4. Prove the dispatcher and the ABI decoding.
-5. Prove the verifier segment by segment: the digest, FORS, the three WOTS+C layers and the Merkle paths, each with its gas.
-6. Connect the run to `Spec.verify`.
-7. CI: rebuild the contract, check the generated files, build the proofs with warnings as errors, and print the axioms.
-
-Every defect found in lean-sphincs' `evm/` folder along the way is fixed here and reported.
+```sh
+cd evm && forge build --skip test && cd ..
+python3 tools/generate-code.py --check
+lake exe cache get
+lake build --wfail LeanSphincsFv Checks
+```
