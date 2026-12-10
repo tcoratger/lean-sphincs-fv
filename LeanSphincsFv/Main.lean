@@ -41,10 +41,12 @@ def answer {fork : Fork} (message : Message fork) : Option U256 :=
 It returns the word 1 or 0 for calldata that decodes and no value, and reverts with no output
 otherwise.
 
-The gas is EthLib's one counter, not the two-dimensional meter of EIP-8037 from Glamsterdam. -/
+The gas is EthLib's one counter, not the two-dimensional meter of EIP-8037 from Glamsterdam.
+
+At Hegotá the statement is about EthLib's rules for a fork it does not yet specify. -/
 theorem answers {fork : Fork}
-    -- Every fork from Cancun, the compiler's target.
-    (hfork : .dencun ≤ fork)
+    -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
+    (hfork : .shapella ≤ fork)
     -- The caller, the value, the calldata and the static flag are all left free here.
     {message : Message fork} {gas : Nat}
     {state : TransactionState} {substate : Substate} {returnData : ByteArray}
