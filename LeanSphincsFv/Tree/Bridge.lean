@@ -2,6 +2,7 @@ module
 
 public import LeanSphincsFv.Tree.Level
 public import LeanSphincsFv.Keccak
+public import LeanSphincsFv.Wots.ChainSpec
 
 /-!
 # From the words of the code to the scheme
@@ -20,27 +21,6 @@ open EthLib.Base (U256)
 open EthLib.Base.ByteOrder (ofBE toBE)
 open EthLib.Execution.Evm
 open leanSphincs
-
-/-! ## Runs of the scheme -/
-
-open OracleComp OracleSpec in
-/-- A run of a mapped computation maps the run. -/
-theorem run_map {α β : Type} (f : α → β) (x : Spec.Perm α) : run (f <$> x) = f (run x) := by
-  simp only [run, simulateQ_map]
-  rfl
-
-open OracleComp OracleSpec in
-/-- A run of a bound computation runs the second on the result of the first. -/
-theorem run_bind {α β : Type} (x : Spec.Perm α) (f : α → Spec.Perm β) :
-    run (x >>= f) = run (f (run x)) := by
-  simp only [run, simulateQ_bind]
-  rfl
-
-open OracleComp OracleSpec in
-/-- A run of a pure computation is its value. -/
-theorem run_pure {α : Type} (a : α) : run (pure a : Spec.Perm α) = a := by
-  simp only [run, simulateQ_pure]
-  rfl
 
 /-! ## Bytes -/
 

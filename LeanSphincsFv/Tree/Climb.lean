@@ -1,7 +1,7 @@
 module
 
 public import LeanSphincsFv.Tree.Bridge
-public import LeanSphincsFv.Tree.Chunks
+public import LeanSphincsFv.Wots.Lists
 public import LeanSphincsFv.Tree.Starts
 public import LeanSphincsFv.Tree.Ends
 
