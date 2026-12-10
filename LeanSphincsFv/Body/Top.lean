@@ -79,6 +79,9 @@ def TOP_GAS : Nat := 82 + PATH18_GAS + 37 + 10
 - A nonzero flag: the key at digits that sum to 340, its path and the answer. -/
 def LAYER2_GAS : Nat := max (WOTS_BODY_GAS + 40) (WOTS_PASS_BODY_GAS + TOP_GAS)
 
+/-- The gas of the top layer from its one-time key when its flag is nonzero. -/
+def LAYER2_PASS_GAS : Nat := WOTS_PASS_BODY_GAS + TOP_GAS
+
 /-- One layer of the verifier, run, from the bytes of its signature in the calldata. -/
 theorem run_verifyLayer_calldata (data : ByteArray) (P M : List UInt8) (index layer o n : Nat)
     (hn : 652 ≤ n) :
@@ -93,7 +96,12 @@ theorem run_verifyLayer_calldata (data : ByteArray) (P M : List UInt8) (index la
 /-- **The top layer.** Its one-time key, then on a nonzero flag its path and the final checks. -/
 theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
-    (h60 : (0x60, P8 Pw) ∈ facts) (hgas : LAYER2_GAS ≤ budget) :
+    (h60 : (0x60, P8 Pw) ∈ facts)
+    -- Enough gas for a nonzero flag, and for both branches when the word is not 1.
+    (hpass : LAYER2_PASS_GAS ≤ budget)
+    (hgas : topWord (run (Spec.verifyLayer (PL Pw) (idx d) 2
+      ((wordBytes M).data.toList.take 18) (bufferRead message.data (p.toNat + 4670) 976)))
+      (padOk Pw root m1) ((wordBytes root).data.toList.take 18) ≠ 1 → LAYER2_GAS ≤ budget) :
     Spec fork (Grown CODE message 0x19f1 [M, add p 4670#256, leafWord2 (tailWord Pw) d,
         11408#256, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP facts budget state substate
         returnData)
@@ -102,6 +110,7 @@ theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
         (padOk Pw root m1) ((wordBytes root).data.toList.take 18))) evm ∧
         evm.substate = substate) := by
   unfold LAYER2_GAS TOP_GAS at hgas
+  unfold LAYER2_PASS_GAS TOP_GAS at hpass
   have hw := wotsGas_le (wotsDigits message.data Pw (leafWord2 (tailWord Pw) d) M
     (add p 4670#256))
   have hpp : (add p 4670#256).toNat = p.toNat + 4670 := toNat_addp (by omega)
@@ -113,14 +122,15 @@ theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
   have hW := wotsPkFromSig_wots (data := message.data) (M := M) (p := add p 4670#256)
     (length_PL Pw) (take8_PL Pw) hbase (by omega)
   rw [hpp] at hW
-  rw [run_verifyLayer_calldata _ _ _ _ _ _ _ (by decide), position2]
-  dsimp only
-  rw [hW]
-  refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
+  rw [run_verifyLayer_calldata _ _ _ _ _ _ _ (by decide), position2] at hgas ⊢
+  dsimp only at hgas ⊢
+  rw [hW] at hgas ⊢
   by_cases hok : okWord (wotsDigits message.data Pw (leafWord2 (tailWord Pw) d) M
       (add p 4670#256)) = 0
   · -- A zero flag returns the word 0.
-    rw [ite_eq_right (not_not.mpr hok)]
+    rw [ite_eq_right (not_not.mpr hok)] at hgas ⊢
+    have hg := hgas (by simp [topWord])
+    refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord2 (tailWord Pw) d) M
         (add p 4670#256))) ≠ 0 := by simp [isZero, hok]
     intro evm hG
@@ -128,6 +138,7 @@ theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
     exact fail2 hfork hz (by omega) (by omega) evm hk
   · rw [ite_eq_left hok]
     have hw' := wotsGas_le_pass hok
+    refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord2 (tailWord Pw) d) M
         (add p 4670#256))) = 0 := by rw [isZero, ite_eq_right hok]
     have hbP : (wordBytes (pathWord2 (tailWord Pw))).data.toList =
@@ -173,10 +184,20 @@ def MID_GAS : Nat := 88 + PATH5_GAS + 54
 - A nonzero flag: the key at digits that sum to 340, its path and the top layer. -/
 def LAYER1_GAS : Nat := max (WOTS_BODY_GAS + 40) (WOTS_PASS_BODY_GAS + MID_GAS + LAYER2_GAS)
 
+/-- The gas of the middle layer from its one-time key when its flag and the top one are nonzero. -/
+def LAYER1_PASS_GAS : Nat := WOTS_PASS_BODY_GAS + MID_GAS + LAYER2_PASS_GAS
+
 /-- **The middle layer.** Its one-time key, then on a nonzero flag its path and the top layer. -/
 theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
-    (h60 : (0x60, P8 Pw) ∈ facts) (hgas : LAYER1_GAS ≤ budget) :
+    (h60 : (0x60, P8 Pw) ∈ facts)
+    -- Enough gas for nonzero flags, and for every branch when the word is not 1.
+    (hpass : LAYER1_PASS_GAS ≤ budget)
+    (hgas : layerWord (run (Spec.verifyLayer (PL Pw) (idx d) 1
+      ((wordBytes M).data.toList.take 18) (bufferRead message.data (p.toNat + 3928) 742)))
+      (fun M2 => topWord (run (Spec.verifyLayer (PL Pw) (idx d) 2 M2
+        (bufferRead message.data (p.toNat + 4670) 976))) (padOk Pw root m1)
+        ((wordBytes root).data.toList.take 18)) ≠ 1 → LAYER1_GAS ≤ budget) :
     Spec fork (Grown CODE message 0x19f1 [M, add p 3928#256, leafWord1 (tailWord Pw) d,
         11293#256, treeWord1 (tailWord Pw) d, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP
         facts budget state substate returnData)
@@ -186,6 +207,7 @@ theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
           (bufferRead message.data (p.toNat + 4670) 976))) (padOk Pw root m1)
           ((wordBytes root).data.toList.take 18))) evm ∧ evm.substate = substate) := by
   unfold LAYER1_GAS MID_GAS at hgas
+  unfold LAYER1_PASS_GAS MID_GAS at hpass
   have hw := wotsGas_le (wotsDigits message.data Pw (leafWord1 (tailWord Pw) d) M
     (add p 3928#256))
   have hpp : (add p 3928#256).toNat = p.toNat + 3928 := toNat_addp (by omega)
@@ -198,21 +220,23 @@ theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
   have hW := wotsPkFromSig_wots (data := message.data) (M := M) (p := add p 3928#256)
     (length_PL Pw) (take8_PL Pw) hbase (by omega)
   rw [hpp] at hW
-  rw [run_verifyLayer_calldata _ _ _ _ _ _ _ (by decide), position1]
-  dsimp only
-  rw [hW]
-  refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
+  rw [run_verifyLayer_calldata _ _ _ _ _ _ _ (by decide), position1] at hgas ⊢
+  dsimp only at hgas ⊢
+  rw [hW] at hgas ⊢
   by_cases hok : okWord (wotsDigits message.data Pw (leafWord1 (tailWord Pw) d) M
       (add p 3928#256)) = 0
   · -- A zero flag returns the word 0.
-    rw [ite_eq_right (not_not.mpr hok)]
+    rw [ite_eq_right (not_not.mpr hok)] at hgas ⊢
+    have hg := hgas (by simp [layerWord])
+    refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord1 (tailWord Pw) d) M
         (add p 3928#256))) ≠ 0 := by simp [isZero, hok]
     intro evm hG
     obtain ⟨size, gas, hlo, hb, hk⟩ := hG.known
     exact fail1 hfork hz (by omega) (by omega) evm hk
-  · rw [ite_eq_left hok]
+  · rw [ite_eq_left hok] at hgas ⊢
     have hw' := wotsGas_le_pass hok
+    refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord1 (tailWord Pw) d) M
         (add p 3928#256))) = 0 := by rw [isZero, ite_eq_right hok]
     have hbP : (wordBytes (pathWord1 (treeWord1 (tailWord Pw) d))).data.toList =
@@ -231,14 +255,10 @@ theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
     refine Triple.exists_pre fun r => Triple.pure_pre fun hr => ?_
     refine Spec.seq (Grown.lift (cost := 54) (fun size gas _ hg => afterPath1 hfork hg)
       (by omega)) ?_
-    refine (layer2 hfork hp (by simp) (by simp) (by omega)).consequence (fun _ h => h) ?_
-    intro evm' ⟨ha, hs⟩
-    refine ⟨?_, hs⟩
-    convert ha using 3
-    simp only [layerWord, Option.map_some]
     simp only [he, hpp'] at hr
-    rw [hr, show p.toNat + 3928 + 652 = p.toNat + 4580 by omega,
-      show (742 : Nat) - 652 = 90 from rfl]
+    rw [Option.map_some, layerWord.eq_2, show p.toNat + 3928 + 652 = p.toNat + 4580 by omega,
+      show (742 : Nat) - 652 = 90 from rfl, ← hr] at hgas ⊢
+    exact layer2 hfork hp (by simp) (by simp) (by omega) fun h => by have := hgas h; omega
 
 /-- The gas of the bottom layer after the one-time key: its path and the call of the middle. -/
 def BOT_GAS : Nat := 73 + PATH5_GAS + 81
@@ -249,11 +269,22 @@ def BOT_GAS : Nat := 73 + PATH5_GAS + 81
 - A nonzero flag: the key at digits that sum to 340, its path and the middle layer. -/
 def LAYER0_GAS : Nat := max (WOTS_BODY_GAS + 31) (WOTS_PASS_BODY_GAS + BOT_GAS + LAYER1_GAS)
 
+/-- The gas of the bottom layer from its one-time key when the three flags are nonzero. -/
+def LAYER0_PASS_GAS : Nat := WOTS_PASS_BODY_GAS + BOT_GAS + LAYER1_PASS_GAS
+
 /-- **The bottom layer.** Its one-time key, then on a nonzero flag its path and the next layer. -/
 theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts)
-    (hgas : LAYER0_GAS ≤ budget) :
+    -- Enough gas for nonzero flags, and for every branch when the word is not 1.
+    (hpass : LAYER0_PASS_GAS ≤ budget)
+    (hgas : layerWord (run (Spec.verifyLayer (PL Pw) (idx d) 0
+      ((wordBytes M).data.toList.take 18) (bufferRead message.data (p.toNat + 3186) 742)))
+      (fun M1 => layerWord (run (Spec.verifyLayer (PL Pw) (idx d) 1 M1
+        (bufferRead message.data (p.toNat + 3928) 742)))
+      fun M2 => topWord (run (Spec.verifyLayer (PL Pw) (idx d) 2 M2
+        (bufferRead message.data (p.toNat + 4670) 976))) (padOk Pw root m1)
+        ((wordBytes root).data.toList.take 18)) ≠ 1 → LAYER0_GAS ≤ budget) :
     Spec fork (Grown CODE message 0x19f1 [M, add p 3186#256, leafWord0 Pw d, 11168#256,
         treeWord0 Pw d, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP facts budget state
         substate returnData)
@@ -265,6 +296,7 @@ theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
           (bufferRead message.data (p.toNat + 4670) 976))) (padOk Pw root m1)
           ((wordBytes root).data.toList.take 18))) evm ∧ evm.substate = substate) := by
   unfold LAYER0_GAS BOT_GAS at hgas
+  unfold LAYER0_PASS_GAS BOT_GAS at hpass
   have hw := wotsGas_le (wotsDigits message.data Pw (leafWord0 Pw d) M (add p 3186#256))
   have hpp : (add p 3186#256).toNat = p.toNat + 3186 := toNat_addp (by omega)
   have ht0 : tree0 d < 2 ^ 23 := Nat.mod_lt _ (by positivity)
@@ -276,20 +308,22 @@ theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
   have hW := wotsPkFromSig_wots (data := message.data) (M := M) (p := add p 3186#256)
     (length_PL Pw) (take8_PL Pw) hbase (by omega)
   rw [hpp] at hW
-  rw [run_verifyLayer_calldata _ _ _ _ _ _ _ (by decide), position0]
-  dsimp only
-  rw [hW]
-  refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
+  rw [run_verifyLayer_calldata _ _ _ _ _ _ _ (by decide), position0] at hgas ⊢
+  dsimp only at hgas ⊢
+  rw [hW] at hgas ⊢
   by_cases hok : okWord (wotsDigits message.data Pw (leafWord0 Pw d) M (add p 3186#256)) = 0
   · -- A zero flag returns the word 0.
-    rw [ite_eq_right (not_not.mpr hok)]
+    rw [ite_eq_right (not_not.mpr hok)] at hgas ⊢
+    have hg := hgas (by simp [layerWord])
+    refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord0 Pw d) M
         (add p 3186#256))) ≠ 0 := by simp [isZero, hok]
     intro evm hG
     obtain ⟨size, gas, hlo, hb, hk⟩ := hG.known
     exact fail0 hfork hz (by omega) (by omega) evm hk
-  · rw [ite_eq_left hok]
+  · rw [ite_eq_left hok] at hgas ⊢
     have hw' := wotsGas_le_pass hok
+    refine Spec.seq (wotsG hfork h0 h60 (by simp) (valid_dest (by decide)) (by omega)) ?_
     have hz : isZero (okWord (wotsDigits message.data Pw (leafWord0 Pw d) M
         (add p 3186#256))) = 0 := by rw [isZero, ite_eq_right hok]
     have hbP : (wordBytes (pathWord0 (treeWord0 Pw d))).data.toList =
@@ -308,11 +342,9 @@ theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
     refine Triple.exists_pre fun r => Triple.pure_pre fun hr => ?_
     refine Spec.seq (Grown.lift (cost := 81) (fun size gas _ hg => afterPath0 hfork hg)
       (by omega)) ?_
-    refine (layer1 hfork hp (by simp) (by simp) (by omega)).consequence (fun _ h => h) ?_
-    intro evm' ⟨ha, hs⟩
     simp only [he, hpp'] at hr
-    rw [show p.toNat + 3186 + 652 = p.toNat + 3838 by omega,
-      show (742 : Nat) - 652 = 90 from rfl, Option.map_some, layerWord.eq_2, ← hr]
-    exact ⟨ha, hs⟩
+    rw [Option.map_some, layerWord.eq_2, show p.toNat + 3186 + 652 = p.toNat + 3838 by omega,
+      show (742 : Nat) - 652 = 90 from rfl, ← hr] at hgas ⊢
+    exact layer1 hfork hp (by simp) (by simp) (by omega) fun h => by have := hgas h; omega
 
 end LeanSphincsFv

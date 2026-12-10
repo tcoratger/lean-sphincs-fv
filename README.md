@@ -22,6 +22,9 @@ From the first byte of the code, the call then stops, and:
 
 In every case, the state it ends with reads as the state it started from, and the substate is kept, so the call writes no log.
 
+A second theorem, `answers_of_accepted`, gives the same result for a call that the verifier accepts with only 82,852 gas.
+Upstream measures 82,988 gas for an accepted warm call: this bound, 100 for the warm call and 36 for the measuring opcodes.
+
 The decoding of the calldata is the one that the compiler writes: `decode` in `LeanSphincsFv/Spec.lean` states each of its checks.
 The scheme is `Spec.verify` of lean-sphincs, on the key `P[0..18] ‖ root[0..18]` and the message `m0 ‖ m1[0..4]`, with the permutation of its model answered by its own Keccak-f[1600].
 
@@ -31,7 +34,7 @@ The bound of 102,094 gas is the most expensive path through the three layers.
 Each layer that passes its digit-sum check is charged its worst digits that sum to 340: 16,264 gas of chains.
 A layer that fails it is charged its worst digits, 37,908 gas of chains, and the call returns 0.
 The most expensive path is the one where the top layer fails its check.
-The path where all three layers pass their check is charged 82,852 gas.
+The path where all three layers pass their check is charged 82,852 gas, and an accepted call takes that path.
 The FORS and Merkle path subroutines cost the same gas on every path.
 
 ## Where each part comes from
@@ -63,7 +66,7 @@ The compiler kept the internal functions of the verifier as subroutines, so each
 Some files are written by the scripts in `tools/`, from the bytecode.
 CI fails if a script writes a different file.
 
-`Checks/Axioms.lean` fails the build if `answers` or `keccak256_eq` rests on anything but Lean's three standard axioms: `propext`, `Classical.choice` and `Quot.sound`.
+`Checks/Axioms.lean` fails the build if `answers`, `answers_of_accepted` or `keccak256_eq` rests on anything but Lean's three standard axioms: `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Versions
 
