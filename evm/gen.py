@@ -17,11 +17,12 @@ low bytes must be zero: a key and a message have one encoding. A bad signature g
 
 test/LeanSphincs.t.sol is a Foundry test. It checks valid signatures, of two keys and two messages each, logs the
 gas of one verification, and checks that tampered calls are rejected: a bit of every byte of the signature, every
-bit of the key, the message and the counters, other lengths, signatures whose bottom one-time key signs at a sum
-one below and one above the target, and signatures made for a root that differs in one bit, a bit in each of its
-bytes. It also checks the verifier's sum of the digits of a WOTS+C code against a plain sum, on edge patterns. The
-keys are of the standard profile, whose signer keeps the first 2^10 leaves of the top tree (a verifier does not
-depend on the profile): every signature lands in those leaves, so the high bits of its index are zero.
+bit of the key, the message and the counters, other lengths, signatures whose one-time key of one layer (each of the
+three in turn) signs at a sum one below and one above the target, and signatures made for a root that differs in one
+bit, a bit in each of its bytes. It also checks the verifier's sum of the digits of a WOTS+C code against a plain
+sum, on edge patterns. The keys are of the standard profile, whose signer keeps the first 2^10 leaves of the top
+tree (a verifier does not depend on the profile): every signature lands in those leaves, so the high bits of its
+index are zero.
 
 The gas of the verifier is that of a call to it from a contract, the account warm (a cold account adds 2,500):
 nearly the same for every signature (the target sum fixes the number of chain steps), so `--measure` also runs it
@@ -558,21 +559,28 @@ def sources():
     # Rejected: of the second key and its last message.
     S, P, prf, root, b, kept, surrogates = sk
     rejected = []
-    # The bottom one-time key signs at a sum next to the target (one above is the direction of a forgery), which
-    # only the sum check rejects: the valid signature, its bottom WOTS+C signature made again at that sum.
+    # The one-time key of each layer signs at a sum next to the target (one above is the direction of a forgery),
+    # which only the sum check of that layer rejects: the valid signature, the WOTS+C signature of that layer made
+    # again at that sum. M is what the one-time key of the layer signs, recovered as sphincs.verify does.
     index, indices = sphincs.digest(sig[:N], P, root, m)
-    tree, leaf = sphincs.position(index, 0)
     at = N + K * (A + 1) * N                    # where the bottom one-time signature starts
-    M = sphincs.fors_pk_from_sig(P, tree, leaf, indices, sig[N:at])
-    starts = sphincs.wots_secrets(P, S, 0, tree, leaf)
-    for name, total in (("below", T - 1), ("above", T + 1)):
-        c = 0
-        while sum(x := sphincs.digits(P, 0, tree, leaf, M, sphincs.be32(c))) != total:
-            c += 1
-        wots = sphincs.be32(c) + b"".join(sphincs.chain(P, 0, tree, leaf, i, starts[i], 0, x[i]) for i in range(V))
-        off_sum = sig[:at] + wots + sig[at + len(wots):]
-        assert not sphincs.verify(pk, m, off_sum) and len(off_sum) == sphincs.SIG
-        rejected.append(("python_sum_" + name, pk, m, off_sum))
+    M = sphincs.fors_pk_from_sig(P, *sphincs.position(index, 0), indices, sig[N:at])
+    for layer, height in enumerate(LAYERS):
+        tree, leaf = sphincs.position(index, layer)
+        starts = sphincs.wots_secrets(P, S, layer, tree, leaf)
+        for name, total in (("below", T - 1), ("above", T + 1)):
+            c = 0
+            while sum(x := sphincs.digits(P, layer, tree, leaf, M, sphincs.be32(c))) != total:
+                c += 1
+            wots = sphincs.be32(c) + b"".join(sphincs.chain(P, layer, tree, leaf, i, starts[i], 0, x[i]) for i in range(V))
+            off_sum = sig[:at] + wots + sig[at + len(wots):]
+            assert not sphincs.verify(pk, m, off_sum) and len(off_sum) == sphincs.SIG
+            rejected.append((f"python_sum{layer}_{name}", pk, m, off_sum))
+        path = sig[at + 4 + V * N:at + 4 + V * N + N * height]
+        M = sphincs.climb(sphincs.wots_pk_from_sig(P, layer, tree, leaf, M, sig[at:at + 4 + V * N]), leaf,
+                          sphincs.chunks(path, N), sphincs.tree_node(P, layer, tree))
+        at += 4 + V * N + N * height
+    assert M == root
     # The key (P, the root with one bit flipped), signed as that key (the digest takes the other root), which only
     # the comparison with the root rejects: a bit in every byte of the root, and its last.
     for bit in sorted({8 * byte + byte % 8 for byte in range(N)} | {8 * N - 1}):
