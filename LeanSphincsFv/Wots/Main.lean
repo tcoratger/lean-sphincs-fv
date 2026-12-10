@@ -231,6 +231,77 @@ theorem wotsGas_le (dg : U256) : wotsGas dg ≤ WOTS_BODY_GAS := by
   unfold wotsGas WOTS_BODY_GAS
   omega
 
+/-- The first chain and the rounds 1 to `n` cost 51 gas a round and the gas of chains 0 to `n`. -/
+theorem chainGas_add_roundsGas (dg : U256) : ∀ n, n ≤ 34 →
+    chainGas (digit dg) + roundsGas dg n = 51 * n +
+      ((List.range (n + 1)).map fun i => chainGas (dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16)).sum
+  | 0, _ => by
+    rw [show digit dg = digit (dShift dg 0) from rfl, digit_dShift dg (by decide)]
+    simp [roundsGas]
+  | n + 1, h => by
+    have ih := chainGas_add_roundsGas dg n (by omega)
+    have hr : roundGas (n + 1) = 51 := by
+      have : ∀ i, 1 ≤ i → i ≤ 34 → roundGas i = 51 := by decide
+      exact this _ (by omega) h
+    rw [List.range_succ, List.map_append, List.sum_append]
+    simp only [roundsGas, hr, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [← digit_dShift dg (k := n + 1) (by omega)]
+    omega
+
+/-- The gas of the subroutine: 2,208 for its fixed opcodes, then that of each of its 36 chains. -/
+theorem wotsGas_eq (dg : U256) : wotsGas dg = 2208 +
+    ((List.range 36).map fun i => chainGas (dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16)).sum := by
+  have h := chainGas_add_roundsGas dg 34 (Nat.le_refl _)
+  rw [show 34 + 1 = 35 from rfl] at h
+  have h35 : roundGas 35 = 42 := rfl
+  rw [List.range_succ (n := 35), List.map_append, List.sum_append]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  rw [← digit_dShift dg (k := 35) (by decide)]
+  unfold wotsGas
+  omega
+
+/-- Each digit costs at most the line through digits 5 and 12, and 10 less off these two digits. -/
+theorem chainGas_line : ∀ d, d < 16 →
+    (7 * chainGas d + 457 * d = 7479 ∧ d % 7 = 5) ∨ 7 * chainGas d + 457 * d + 10 ≤ 7479 := by
+  decide
+
+/-- Digits below 16 cost at most the line, and 10 less when their sum is not that of 5s and 12s. -/
+theorem chains_line : ∀ L : List Nat, (∀ d ∈ L, d < 16) →
+    7 * (L.map chainGas).sum + 457 * L.sum ≤ 7479 * L.length ∧
+      (L.sum % 7 ≠ 5 * L.length % 7 →
+        7 * (L.map chainGas).sum + 457 * L.sum + 10 ≤ 7479 * L.length)
+  | [], _ => by simp
+  | d :: L, h => by
+    have ih := chains_line L fun x hx => h x (List.mem_cons_of_mem d hx)
+    have hd := chainGas_line d (h d List.mem_cons_self)
+    simp only [List.map_cons, List.sum_cons, List.length_cons]
+    omega
+
+/-- The 36 chains of digits below 16 that sum to 340 cost at most 16,264 gas.
+
+The bound is reached: by one digit 4, twelve digits 5 and twenty-three digits 12. -/
+theorem chains_le_of_sum {L : List Nat} (hlen : L.length = 36) (hd : ∀ d ∈ L, d < 16)
+    (hs : L.sum = 340) : (L.map chainGas).sum ≤ 16264 := by
+  have h := (chains_line L hd).2 (by rw [hs, hlen]; decide)
+  rw [hs, hlen] at h
+  omega
+
+/-- A bound on the gas of the subroutine once memory has grown, when its digits sum to 340. -/
+def WOTS_PASS_BODY_GAS : Nat := 2208 + 16264
+
+/-- The gas of the subroutine is at most the bound when its flag is nonzero. -/
+theorem wotsGas_le_pass {dg : U256} (h : okWord dg ≠ 0) : wotsGas dg ≤ WOTS_PASS_BODY_GAS := by
+  rw [okWord_ne_zero] at h
+  rw [wotsGas_eq, WOTS_PASS_BODY_GAS]
+  have := chains_le_of_sum (L := (List.range 36).map fun i =>
+      dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16) (by simp)
+    (fun d hd => by
+      simp only [List.mem_map] at hd
+      obtain ⟨i, _, rfl⟩ := hd
+      exact Nat.mod_lt _ (by decide)) h
+  rw [List.map_map] at this
+  exact Nat.add_le_add_left this 2208
+
 /-! ## The subroutine from a known frame -/
 
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}

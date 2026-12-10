@@ -11,7 +11,7 @@ Its hypotheses are:
 
 - the fork is Shanghai or a later one;
 - the calldata is shorter than `2 ^ 64` bytes;
-- the call has at least 148,012 gas.
+- the call has at least 102,094 gas.
 
 The caller, the value, the calldata, the static flag and the state are all free.
 From the first byte of the code, the call then stops, and:
@@ -27,7 +27,12 @@ The scheme is `Spec.verify` of lean-sphincs, on the key `P[0..18] ‖ root[0..18
 
 The gas is EthLib's one counter.
 From Glamsterdam, the theorem says nothing about the state gas meter of EIP-8037.
-The bound of 148,012 gas is sound but loose: each call of a subroutine is charged its most expensive path.
+The bound of 102,094 gas is the most expensive path through the three layers.
+Each layer that passes its digit-sum check is charged its worst digits that sum to 340: 16,264 gas of chains.
+A layer that fails it is charged its worst digits, 37,908 gas of chains, and the call returns 0.
+The most expensive path is the one where the top layer fails its check.
+The path where all three layers pass their check is charged 82,852 gas.
+The FORS and Merkle path subroutines cost the same gas on every path.
 
 ## Where each part comes from
 

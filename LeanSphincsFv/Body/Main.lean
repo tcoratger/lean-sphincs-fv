@@ -65,10 +65,8 @@ theorem preimage_toList (data : ByteArray) (p Pw root m0 m1 : U256) :
   rw [← frame_bytes, toList_memoryReadBytes, List.drop_zero]
   simp only [PL, List.append_assoc]
 
-/-- The gas of the body from 0x28da: the start, the FORS phase, the roots and the three layers. -/
-def BODY_GAS : Nat :=
-  35 + 133 + 92 + 47 + GROWTH_GAS + FORS_PHASE_GAS + 125 +
-    (WOTS_GAS + BOT_GAS + WOTS_GAS + MID_GAS + WOTS_GAS + TOP_GAS)
+/-- The gas of the body from 0x28da: the start, the FORS phase, the roots and the layers. -/
+def BODY_GAS : Nat := 35 + 133 + 92 + 47 + GROWTH_GAS + FORS_PHASE_GAS + 125 + LAYER0_GAS
 
 /-- A signature of another length than 5,646 bytes is not accepted. -/
 theorem accepts_of_length {c : Call} (h : c.sig.length ≠ 5646) : accepts c = false := by

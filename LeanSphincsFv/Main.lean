@@ -24,7 +24,7 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open EthLib.Execution.Blocks.SystemContract (Answer)
 
-/-- A sound upper bound on the gas of every path of the code: 148,012.
+/-- A sound upper bound on the gas of every path of the code: 102,094.
 
 It is the sum of two parts:
 
@@ -33,7 +33,13 @@ It is the sum of two parts:
 
 Each part is the sum of the gas of proved segments.
 
-Each subroutine call is charged its most expensive path. -/
+Each layer that passes its digit-sum check is charged its worst digits that sum to 340.
+
+A layer that fails it is charged its worst digits, then the return of 0.
+
+The bound is the most expensive of these paths: the top layer fails its check.
+
+The FORS and Merkle path subroutines cost the same gas on every path. -/
 def GAS_BOUND : Nat := DISPATCH_GAS + BODY_GAS
 
 /-- What a call returns: whether the verifier accepts, for calldata that decodes and no value.

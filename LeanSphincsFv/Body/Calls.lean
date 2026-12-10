@@ -29,22 +29,22 @@ theorem wotsG (hfork : .shapella ≤ fork) {M pp base ret Pw : U256} {rest : Lis
     {facts : List (Nat × ByteArray)} {budget : Nat} (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts) (hrest : rest.length ≤ 990)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
-    (hgas : WOTS_GAS ≤ budget) :
+    (hgas : wotsGas (wotsDigits message.data Pw base M pp) ≤ budget) :
     Hoare fork (Grown CODE message 0x19f1 (M :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP facts
         budget state substate returnData)
       (Grown CODE message ret.toNat
         (okWord (wotsDigits message.data Pw base M pp) :: wotsKey message.data Pw base M pp ::
-          rest) 0xa0 WOTS_TOP (layerFacts Pw) (budget - WOTS_GAS) state substate returnData) := by
+          rest) 0xa0 WOTS_TOP (layerFacts Pw)
+        (budget - wotsGas (wotsDigits message.data Pw base M pp)) state substate returnData) := by
+  refine Triple.seq (Triple.of_imp fun _ h => Grown.weaken (facts' := layerFacts Pw) h
+    (fun f hf => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
+      rcases hf with rfl | rfl
+      · exact h0
+      · exact h60) (Nat.le_refl _) (Nat.le_refl _)) ?_
+  refine (wots_grown hfork hrest hret hgas).consequence (fun _ h => h) ?_
   rintro evm ⟨size, gas, hlo, hb, hk⟩
-  have := EthLib.Execution.Evm.memoryGasCost_mono (Nat.le_max_left size WOTS_TOP)
-  obtain ⟨after, hr, size', gas', hlo', hb', hk'⟩ :=
-    wots (k := budget - WOTS_GAS) hfork hlo hrest hret (by omega) evm
-      (hk.mono fun f hf => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-        rcases hf with rfl | rfl
-        · exact h0
-        · exact h60)
-  refine ⟨after, hr, size', gas', hlo', hb', ?_⟩
+  refine ⟨size, gas, hlo, hb, ?_⟩
   have hQ : memoryReadBytes (chainQ Pw base) 0 8 = P8 Pw := by
     apply ByteArray.ext
     apply Array.toList_inj.mp
@@ -52,7 +52,7 @@ theorem wotsG (hfork : .shapella ≤ fork) {M pp base ret Pw : U256} {rest : Lis
       rw [Array.length_toList]; exact size_P8 Pw
     rw [toList_memoryReadBytes, ByteArray.data_append, Array.toList_append, List.drop_zero,
       List.take_left' hl]
-  have h1 := hk'.read (start := 0) (offset := 0) (length := 8) (bytes := chainQ Pw base)
+  have h1 := hk.read (start := 0) (offset := 0) (length := 8) (bytes := chainQ Pw base)
     (by simp) (by rw [ByteArray.size_append, size_P8]; omega)
   rw [hQ] at h1
   exact h1.mono fun f hf => by
