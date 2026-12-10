@@ -50,6 +50,7 @@ The theorem `keccak256_eq` proves that the two give the same 32 bytes on every i
 
 The compiler kept the internal functions of the verifier as subroutines, so each one is proved once, for every caller:
 
+- `LeanSphincsFv/Steps.lean`, `Grown.lean`, `Bytes.lean`, `Run.lean` and `Lists.lean`: the step tactics and the lemmas on bytes, runs and lists that the three folders share;
 - `LeanSphincsFv/Tree/`: the FORS subroutine at `0xaa` and the two Merkle path subroutines at `0x228e` and `0x23ec`, from one lemma for a level at any height;
 - `LeanSphincsFv/Wots/`: the chain subroutine at `0x376`, at every digit, and the one-time key subroutine at `0x19f2`, with the sum of its digits;
 - `LeanSphincsFv/Body/`: the dispatcher and the decoding of the calldata, the digest, the 16 FORS calls, the three layers, the answer, and `Spec.verify` rewritten in the order of the code.
