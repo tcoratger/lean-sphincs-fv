@@ -212,7 +212,7 @@ theorem seg9 (hgas : 20 ≤ gas) :
         loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [LEN message])) 96 FREE
         gas state substate returnData)
-      (Known CODE message 0x28da [loadWord message.data 4 32, loadWord message.data 36 32,
+      (Known CODE message 0x28e5 [loadWord message.data 4 32, loadWord message.data 36 32,
         loadWord message.data 68 32, loadWord message.data 100 32, add 36#256 (OFF message),
         LEN message] 96 FREE (gas - 20) state substate returnData) := by
   iterate 5 sp_stepK
@@ -248,7 +248,7 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
         bufferRead message.data (4 + (OFF message).toNat + 32) (LEN message).toNat⟩ →
       (OFF message).toNat < 2 ^ 64 → (LEN message).toNat < 2 ^ 64 →
       (OFF message).toNat + (LEN message).toNat + 36 ≤ message.data.size →
-      Spec fork (Known CODE message 0x28da [loadWord message.data 4 32,
+      Spec fork (Known CODE message 0x28e5 [loadWord message.data 4 32,
           loadWord message.data 36 32, loadWord message.data 68 32, loadWord message.data 100 32,
           add 36#256 (OFF message), LEN message] 96 FREE (gas - DISPATCH_GAS) state substate
           returnData)

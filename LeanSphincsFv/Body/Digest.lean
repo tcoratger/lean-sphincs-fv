@@ -1,6 +1,7 @@
 module
 
 public import LeanSphincsFv.Body.Dispatch
+public import LeanSphincsFv.Wots.Entry
 
 /-!
 # The start of the body
@@ -24,9 +25,9 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 
 /-- A signature of 5,646 bytes passes the length check. -/
 theorem lenOk {Pw root m0 m1 p len : U256} (hlen : sub 5646#256 len = 0) (hgas : 35 ≤ gas) :
-    Hoare fork (Known CODE message 0x28da [Pw, root, m0, m1, p, len] 96 FREE gas state substate
+    Hoare fork (Known CODE message 0x28e5 [Pw, root, m0, m1, p, len] 96 FREE gas state substate
         returnData)
-      (Known CODE message 0x28e8 [m0, Pw, p, root, m1] 96 FREE (gas - 35) state substate
+      (Known CODE message 0x28f3 [m0, Pw, p, root, m1] 96 FREE (gas - 35) state substate
         returnData) := by
   iterate 10 sp_stepK
   exact Triple.of_imp fun _ h => h
@@ -85,13 +86,18 @@ theorem digest_facts {pc : Nat} {stack : List U256} {R Pw root m0 m1 : U256} {ev
   subst hf
   exact List.mem_cons_self
 
-/-- The digest hashes the 132 bytes from 0. -/
-theorem digest (hfork : .shapella ≤ fork) {Pw root m0 m1 p : U256} (hgas : 133 ≤ gas) :
-    Hoare fork (Known CODE message 0x28e8 [m0, Pw, p, root, m1] 96 FREE gas state substate
+/-- The mask of the 18 high bytes of a word. -/
+abbrev MASK18 : U256 :=
+  115792089237316195423570985008687907853269979473343705504629955477416800419840#256
+
+/-- The digest hashes the 132 bytes from 0, under the return point and the mask of the answer. -/
+theorem digest (hfork : .shapella ≤ fork) {Pw root m0 m1 p : U256} (hgas : 145 ≤ gas) :
+    Hoare fork (Known CODE message 0x28f3 [m0, Pw, p, root, m1] 96 FREE gas state substate
         returnData)
-      (Known CODE message 0x2946 [keccak (preimage (loadWord message.data p.toNat 32) Pw root m0
-        m1), Pw, p, root, m1] 160 [] (gas - 133) state substate returnData) := by
-  iterate 23 sp_stepK
+      (Known CODE message 0x2977 [keccak (preimage (loadWord message.data p.toNat 32) Pw root m0
+        m1), p, 11460#256, Pw, MASK18, root, m1] 160 [] (gas - 145) state substate
+        returnData) := by
+  iterate 27 sp_stepK
   refine Triple.seq (Triple.of_imp fun _ h => digest_facts h) ?_
   refine Triple.seq (keccak256_known (by sp_code) (by sp_code) List.mem_cons_self ?_ ?_) ?_
   · have s18 : ∀ w : U256, (memoryReadBytes (wordBytes w) 0 18).size = 18 := fun w =>
@@ -102,36 +108,14 @@ theorem digest (hfork : .shapella ≤ fork) {Pw root m0 m1 p : U256} (hgas : 133
     rfl
   · rw [show keccak256Cost 132#256 = 60 from rfl]; omega
   · rw [show keccak256Cost 132#256 = 60 from rfl,
-      show gas - 73 - 60 = gas - 133 by omega]
+      show gas - 85 - 60 = gas - 145 by omega]
     exact Triple.of_imp fun _ h => h.mono (by simp)
 
-/-- A frame that halts with a word, in the start state and substate, answers that word. -/
-theorem answer_some_of_halted {g : Nat} {w : U256} {evm : Evm fork Nat}
-    (h : Halted false (wordBytes w) g state substate evm) :
-    Answer state (some w) evm ∧ evm.substate = substate := by
-  obtain ⟨-, herr, hout, -, hst, hss⟩ := h
-  exact ⟨⟨hst ▸ EthLib.Execution.State.TransactionState.ReadsAs.refl _, by simpa using herr,
-    hout⟩, hss⟩
-
-/-- From 0x2cf9, the code returns the word on the stack. -/
+/-- From 0x2cd3, the code returns the word on the stack. -/
 theorem returnWord {w : U256} {S : List U256} {size : Nat} {facts : List (Nat × ByteArray)}
     (hfork : .shapella ≤ fork) (hS : S.length ≤ 1000) (hsize : 32 ≤ size) (hgas : 10 ≤ gas) :
-    Spec fork (Known CODE message 0x2cf9 (w :: S) size facts gas state substate returnData)
+    Spec fork (Known CODE message 0x2cd3 (w :: S) size facts gas state substate returnData)
       (fun evm => Answer state (some w) evm ∧ evm.substate = substate) := by
-  sp_stepK
-  sp_stepK
-  sp_stepK
-  sp_stepK
-  exact (return_known (by sp_code) (by sp_code) List.mem_cons_self (by simp [size_wordBytes])
-    ).consequence (fun _ h => h) fun _ h => answer_some_of_halted h
-
-/-- From 0x2cff, the code returns the word 0. -/
-theorem returnFalse {S : List U256} {size : Nat} {facts : List (Nat × ByteArray)}
-    (hfork : .shapella ≤ fork) (hS : S.length ≤ 1000) (hsize : 32 ≤ size) (hgas : 14 ≤ gas) :
-    Spec fork (Known CODE message 0x2cff S size facts gas state substate returnData)
-      (fun evm => Answer state (some 0) evm ∧ evm.substate = substate) := by
-  sp_stepK
-  sp_stepK
   sp_stepK
   sp_stepK
   sp_stepK
@@ -142,7 +126,7 @@ theorem returnFalse {S : List U256} {size : Nat} {facts : List (Nat × ByteArray
 /-- A signature of another length returns the word 0. -/
 theorem lenBad (hfork : .shapella ≤ fork) {Pw root m0 m1 p len : U256}
     (hlen : sub 5646#256 len ≠ 0) (hgas : 49 ≤ gas) :
-    Spec fork (Known CODE message 0x28da [Pw, root, m0, m1, p, len] 96 FREE gas state substate
+    Spec fork (Known CODE message 0x28e5 [Pw, root, m0, m1, p, len] 96 FREE gas state substate
         returnData)
       (fun evm => Answer state (some 0) evm ∧ evm.substate = substate) := by
   iterate 10 sp_stepK

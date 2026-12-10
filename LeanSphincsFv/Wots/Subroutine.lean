@@ -5,7 +5,8 @@ public import LeanSphincsFv.Wots.Loop
 /-!
 # The one-time key subroutine, from its entry to its return
 
-- From 0x19f1, the subroutine returns the flag of the digit sum and the hash of the public key.
+- From 0x19f1, the subroutine returns the hash of the public key when the digits sum to 340.
+- When they do not, it returns the word 0 from the frame, before any chain.
 -/
 
 @[expose] public section
@@ -16,6 +17,7 @@ open EthLib.Base (Fork U256)
 open EthLib.Execution.Evm
 open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
+open EthLib.Execution.Blocks.SystemContract (Answer)
 
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
@@ -26,19 +28,19 @@ abbrev callDigits (message : Message fork) (Pw base M p : U256) : U256 :=
 
 /-- The gas of the subroutine once memory has grown, from the word of the digits. -/
 def wotsGas (dg : U256) : Nat :=
-  93 + 116 + 37 + chainGas (digit dg) + roundsGas dg 34 +
+  87 + 132 + 37 + chainGas (digit dg) + roundsGas dg 34 +
     (roundGas 35 + chainGas (digit (dShift dg 35))) + 186
 
-/-- The subroutine, over frames whose memory may grow to 0x320. -/
+/-- The subroutine on digits that sum to 340, over frames whose memory may grow to 0x320. -/
 theorem wots_grown (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : List U256}
     {Pw : U256} {budget : Nat} (hrest : rest.length ≤ 990)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
+    (hgap : gapWord (callDigits message Pw base M p) = 0)
     (hb : wotsGas (callDigits message Pw base M p) ≤ budget) :
     Hoare fork (Grown CODE message 0x19f1 (M :: p :: base :: ret :: rest) 0xa0 WOTS_TOP
         [(0, P8 Pw), (0x60, P8 Pw)] budget state substate returnData)
       (Grown CODE message ret.toNat
-        (okWord (callDigits message Pw base M p) ::
-          keccak (P8 Pw ++ (wordBytes (pkWord base) ++
+        (keccak (P8 Pw ++ (wordBytes (pkWord base) ++
             ends message.data (chainQ Pw base) (callDigits message Pw base M p) p 36)) :: rest)
         0xa0 WOTS_TOP
         [(0, chainA (chainQ Pw base) 35), (0, chainQ Pw base), (0x60, P8 Pw),
@@ -51,10 +53,10 @@ theorem wots_grown (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : Li
     rw [ByteArray.size_append, hQ, size_memoryReadBytes (by rw [size_wordBytes]; omega)]
   have h35 : roundGas 35 = 42 := rfl
   unfold wotsGas at hb
-  refine Triple.seq (Grown.lift (cost := 93) (fun size gas hs hg =>
+  refine Triple.seq (Grown.lift (cost := 87) (fun size gas hs hg =>
     wots_hash hfork hs (by omega) hg) (by omega)) ?_
-  refine Triple.seq (Grown.lift (cost := 116) (fun size gas hs hg =>
-    wots_sum hfork hs (by omega) hg) (by omega)) ?_
+  refine Triple.seq (Grown.lift (cost := 132) (fun size gas hs hg =>
+    wots_sum hfork hs (by omega) hgap hg) (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 37) (fun size gas hs hg =>
     wots_call0 hfork hs (by omega) hg) (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := chainGas (digit (callDigits message Pw base M p)))
@@ -66,9 +68,9 @@ theorem wots_grown (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : Li
     rcases hf with rfl | rfl | rfl | rfl <;> simp [Apart, hQ, size_P8]
   have hr := wots_rounds (message := message) (state := state) (substate := substate)
     (returnData := returnData) (dg := callDigits message Pw base M p) (p := p)
-    (ok := okWord (callDigits message Pw base M p)) (ret := ret) (rest := rest)
+    (ret := ret) (rest := rest)
     (W := wordBytes (pkWord base)) hfork rfl hQ (size_P8 Pw) (size_wordBytes _) hrest 34 (by omega)
-    (budget - 93 - 116 - 37 - chainGas (digit (callDigits message Pw base M p))) (by omega)
+    (budget - 87 - 132 - 37 - chainGas (digit (callDigits message Pw base M p))) (by omega)
   refine Triple.seq hr ?_
   refine Triple.seq (wots_round_35 (W := wordBytes (pkWord base)) hfork rfl hQ (size_P8 Pw)
     (size_wordBytes _) hrest
@@ -79,5 +81,22 @@ theorem wots_grown (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : Li
   refine Grown.weaken h (fun f hf => hf) (Nat.le_refl _) ?_
   unfold wotsGas
   omega
+
+/-- The gas of the subroutine on digits that do not sum to 340, once memory has grown. -/
+def WOTS_FAIL_GAS : Nat := 87 + 137
+
+/-- The subroutine on digits that do not sum to 340: the frame returns the word 0. -/
+theorem wots_grown_fail (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : List U256}
+    {Pw : U256} {budget : Nat} (hrest : rest.length ≤ 990)
+    (hgap : gapWord (callDigits message Pw base M p) ≠ 0) (hb : WOTS_FAIL_GAS ≤ budget) :
+    Spec fork (Grown CODE message 0x19f1 (M :: p :: base :: ret :: rest) 0xa0 WOTS_TOP
+        [(0, P8 Pw), (0x60, P8 Pw)] budget state substate returnData)
+      (fun evm => Answer state (some 0) evm ∧ evm.substate = substate) := by
+  unfold WOTS_FAIL_GAS at hb
+  refine Spec.seq (Grown.lift (cost := 87) (fun size gas hs hg =>
+    wots_hash hfork hs (by omega) hg) (by omega)) ?_
+  intro evm hG
+  obtain ⟨size, gas, hlo, hg, hk⟩ := hG.known
+  exact wots_fail hfork hlo hrest hgap (by omega) evm hk
 
 end LeanSphincsFv

@@ -8,7 +8,7 @@ public import LeanSphincsFv.Lists
 /-!
 # The one-time key subroutine answers the scheme's public key from a signature
 
-- The flag is nonzero exactly when the digits of the message sum to the target of the scheme.
+- The gap is zero exactly when the digits of the message sum to the target of the scheme.
 - The word then holds the public key that the scheme computes from the signature.
 -/
 
@@ -130,33 +130,33 @@ variable {data : ByteArray} {Pw base M p : U256} {P : List UInt8} {layer tree le
 abbrev wotsDigits (data : ByteArray) (Pw base M p : U256) : U256 :=
   digitsWord Pw base M ⟨(bufferRead data p.toNat 4).toArray⟩
 
-/-- The word that the subroutine returns under its flag: the hash of the public key. -/
+/-- The word that the subroutine returns on a zero gap: the hash of the public key. -/
 abbrev wotsKey (data : ByteArray) (Pw base M p : U256) : U256 :=
   keccak (P8 Pw ++ (wordBytes (pkWord base) ++
     ends data (chainQ Pw base) (wotsDigits data Pw base M p) p 36))
 
-/-- **The flag**: nonzero exactly when the digits of the message sum to the target. -/
-theorem okWord_wots (hP : P.length = 18)
+/-- **The gap**: zero exactly when the digits of the message sum to the target. -/
+theorem gapWord_wots (hP : P.length = 18)
     (hP8 : (wordBytes Pw).data.toList.take 8 = P.take 8)
     (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree 0 leaf) :
-    okWord (wotsDigits data Pw base M p) ≠ 0 ↔
+    gapWord (wotsDigits data Pw base M p) = 0 ↔
       (run (Spec.digits P layer tree leaf ((wordBytes M).data.toList.take 18)
         ((bufferRead data p.toNat 652).take 4))).sum = Spec.T := by
   rw [take_bufferRead _ _ (by decide), run_digits (wordBytes_digitsWord hP hP8 hbase),
-    okWord_ne_zero]
+    gapWord_eq_zero]
   rfl
 
-/-- **The public key** from the signature is the subroutine's word under its flag, else none. -/
+/-- **The public key** from the signature is the subroutine's word on a zero gap, else none. -/
 theorem wotsPkFromSig_wots (hP : P.length = 18)
     (hP8 : (wordBytes Pw).data.toList.take 8 = P.take 8)
     (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree 0 leaf)
     (hp : p.toNat + 652 < 2 ^ 256) :
     run (Spec.wotsPkFromSig P layer tree leaf ((wordBytes M).data.toList.take 18)
         (bufferRead data p.toNat 652)) =
-      if okWord (wotsDigits data Pw base M p) ≠ 0 then
+      if gapWord (wotsDigits data Pw base M p) = 0 then
         some ((wordBytes (wotsKey data Pw base M p)).data.toList.take 18)
       else none := by
-  have hflag := okWord_wots (data := data) (M := M) (p := p) hP hP8 hbase
+  have hgap := gapWord_wots (data := data) (M := M) (p := p) hP hP8 hbase
   have hdig := run_digits (layer := layer) (tree := tree) (leaf := leaf)
     (counter := (bufferRead data p.toNat 652).take 4) (M := (wordBytes M).data.toList.take 18)
     (P := P) (dg := wotsDigits data Pw base M p)
@@ -164,7 +164,7 @@ theorem wotsPkFromSig_wots (hP : P.length = 18)
   rw [Spec.wotsPkFromSig, run_bind]
   by_cases hT : (run (Spec.digits P layer tree leaf ((wordBytes M).data.toList.take 18)
       ((bufferRead data p.toNat 652).take 4))).sum = Spec.T
-  · rw [ite_eq_left (hflag.mpr hT), ite_eq_right (not_not.mpr hT), run_bind, run_map]
+  · rw [ite_eq_left (hgap.mpr hT), ite_eq_right (not_not.mpr hT), run_bind, run_map]
     -- The 36 chain values: the chunks of 18 bytes after the counter.
     have hch : Spec.chunks ((bufferRead data p.toNat 652).drop 4) Spec.N =
         (List.range 36).map fun i => bufferRead data (p.toNat + (4 + 18 * i)) 18 := by
@@ -198,35 +198,11 @@ theorem wotsPkFromSig_wots (hP : P.length = 18)
     rw [run_mapM, hdig, hch, zipIdx_map_range, hends, ← ends_toList, run_th, wotsKey,
       wordBytes_keccak, pk_toList hP hP8 hbase]
     rfl
-  · rw [ite_eq_right (fun h => hT (hflag.mp h)), ite_eq_left hT, run_pure]
+  · rw [ite_eq_right (fun h => hT (hgap.mp h)), ite_eq_left hT, run_pure]
 
 end Answer
 
 /-! ## Gas -/
-
-/-- A bound on the gas of the subroutine once memory has grown: its fixed opcodes and 36 chains. -/
-def WOTS_BODY_GAS : Nat := 2208 + 36 * CHAIN_GAS
-
-theorem roundsGas_le (dg : U256) : ∀ n, n ≤ 34 → roundsGas dg n ≤ 51 * n + CHAIN_GAS * n
-  | 0, _ => by simp [roundsGas]
-  | n + 1, h => by
-    have ih := roundsGas_le dg n (by omega)
-    have hr : roundGas (n + 1) = 51 := by
-      have : ∀ i, 1 ≤ i → i ≤ 34 → roundGas i = 51 := by decide
-      exact this _ (by omega) h
-    have hc := chainGas_le (digit (dShift dg (n + 1)))
-    simp only [roundsGas, hr]
-    rw [Nat.mul_succ, Nat.mul_succ]
-    omega
-
-/-- The gas of the subroutine is at most the bound, at every word of digits. -/
-theorem wotsGas_le (dg : U256) : wotsGas dg ≤ WOTS_BODY_GAS := by
-  have h1 := roundsGas_le dg 34 (Nat.le_refl _)
-  have h2 := chainGas_le (digit dg)
-  have h3 := chainGas_le (digit (dShift dg 35))
-  have h35 : roundGas 35 = 42 := rfl
-  unfold wotsGas WOTS_BODY_GAS
-  omega
 
 /-- The first chain and the rounds 1 to `n` cost 51 gas a round and the gas of chains 0 to `n`. -/
 theorem chainGas_add_roundsGas (dg : U256) : ∀ n, n ≤ 34 →
@@ -245,8 +221,8 @@ theorem chainGas_add_roundsGas (dg : U256) : ∀ n, n ≤ 34 →
     rw [← digit_dShift dg (k := n + 1) (by omega)]
     omega
 
-/-- The gas of the subroutine: 2,208 for its fixed opcodes, then that of each of its 36 chains. -/
-theorem wotsGas_eq (dg : U256) : wotsGas dg = 2208 +
+/-- The gas of the subroutine: 2,218 for its fixed opcodes, then that of each of its 36 chains. -/
+theorem wotsGas_eq (dg : U256) : wotsGas dg = 2218 +
     ((List.range 36).map fun i => chainGas (dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16)).sum := by
   have h := chainGas_add_roundsGas dg 34 (Nat.le_refl _)
   rw [show 34 + 1 = 35 from rfl] at h
@@ -284,11 +260,11 @@ theorem chains_le_of_sum {L : List Nat} (hlen : L.length = 36) (hd : ∀ d ∈ L
   omega
 
 /-- A bound on the gas of the subroutine once memory has grown, when its digits sum to 340. -/
-def WOTS_PASS_BODY_GAS : Nat := 2208 + 16264
+def WOTS_PASS_BODY_GAS : Nat := 2218 + 16264
 
-/-- The gas of the subroutine is at most the bound when its flag is nonzero. -/
-theorem wotsGas_le_pass {dg : U256} (h : okWord dg ≠ 0) : wotsGas dg ≤ WOTS_PASS_BODY_GAS := by
-  rw [okWord_ne_zero] at h
+/-- The gas of the subroutine is at most the bound when its gap is zero. -/
+theorem wotsGas_le_pass {dg : U256} (h : gapWord dg = 0) : wotsGas dg ≤ WOTS_PASS_BODY_GAS := by
+  rw [gapWord_eq_zero] at h
   rw [wotsGas_eq, WOTS_PASS_BODY_GAS]
   have := chains_le_of_sum (L := (List.range 36).map fun i =>
       dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16) (by simp)
@@ -297,6 +273,6 @@ theorem wotsGas_le_pass {dg : U256} (h : okWord dg ≠ 0) : wotsGas dg ≤ WOTS_
       obtain ⟨i, _, rfl⟩ := hd
       exact Nat.mod_lt _ (by decide)) h
   rw [List.map_map] at this
-  exact Nat.add_le_add_left this 2208
+  exact Nat.add_le_add_left this 2218
 
 end LeanSphincsFv

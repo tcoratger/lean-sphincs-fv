@@ -27,9 +27,9 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState}
 /-- The return points of the 36 calls of the chain subroutine. -/
 def RET_PCS : List Nat :=
   [
-    0x1aad, 0x1ae5, 0x1b1d, 0x1b55, 0x1b8d, 0x1bc5, 0x1bfd, 0x1c35, 0x1c6e, 0x1ca7, 0x1ce0, 0x1d19,
-    0x1d52, 0x1d8b, 0x1dc5, 0x1dff, 0x1e39, 0x1e73, 0x1ead, 0x1ee7, 0x1f21, 0x1f5b, 0x1f95, 0x1fcf,
-    0x2009, 0x2043, 0x207d, 0x20b7, 0x20f1, 0x212b, 0x2165, 0x219f, 0x21d9, 0x2213, 0x224d, 0x2280]
+    0x1ab0, 0x1ae8, 0x1b20, 0x1b58, 0x1b90, 0x1bc8, 0x1c00, 0x1c38, 0x1c71, 0x1caa, 0x1ce3, 0x1d1c,
+    0x1d55, 0x1d8e, 0x1dc8, 0x1e02, 0x1e3c, 0x1e76, 0x1eb0, 0x1eea, 0x1f24, 0x1f5e, 0x1f98, 0x1fd2,
+    0x200c, 0x2046, 0x2080, 0x20ba, 0x20f4, 0x212e, 0x2168, 0x21a2, 0x21dc, 0x2216, 0x2250, 0x2283]
 
 /-- The return point of the call of chain `k`. -/
 def retPc (k : Nat) : Nat := RET_PCS.getD k 0
@@ -44,16 +44,16 @@ def ROUND_GASES : List Nat :=
 def roundGas (i : Nat) : Nat := ROUND_GASES.getD i 0
 
 /-- Round `i`, from 1 to 34, stores the end of chain `i - 1`, then runs chain `i`. -/
-theorem wots_round (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : List U256}
+theorem wots_round (hfork : .shapella ≤ fork) {dg p ret : U256} {rest : List U256}
     {data Q P8 W : ByteArray} {budget : Nat} {i : Nat} (h1 : 1 ≤ i) (h34 : i ≤ 34)
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : roundGas i + chainGas (digit (dShift dg i)) ≤ budget) :
     Hoare fork (WotsPre message (retPc (i - 1)) (endWord data Q dg p (i - 1))
-        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q (i - 1)) Q P8 W
+        (p :: 0x27a :: dg :: 0x2283 :: ret :: rest) (chainA Q (i - 1)) Q P8 W
         (ends data Q dg p (i - 1)) budget state substate returnData)
       (WotsPre message (retPc i) (endWord data Q dg p i)
-        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q i) Q P8 W
+        (p :: 0x27a :: dg :: 0x2283 :: ret :: rest) (chainA Q i) Q P8 W
         (ends data Q dg p i) (budget - (roundGas i + chainGas (digit (dShift dg i))))
         state substate returnData) := by
   match i, h1, h34 with

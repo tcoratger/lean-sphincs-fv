@@ -7,7 +7,7 @@ public import LeanSphincsFv.Body.Layers
 /-!
 # The body of the verifier
 
-- From 0x28da, the code returns 1 when the verifier accepts the arguments, and 0 otherwise.
+- From 0x28e5, the code returns 1 when the verifier accepts the arguments, and 0 otherwise.
 -/
 
 @[expose] public section
@@ -65,12 +65,8 @@ theorem preimage_toList (data : ByteArray) (p Pw root m0 m1 : U256) :
   rw [← frame_bytes, toList_memoryReadBytes, List.drop_zero]
   simp only [PL, List.append_assoc]
 
-/-- The gas of the body from 0x28da: the start, the FORS phase, the roots and the layers. -/
-def BODY_GAS : Nat := 35 + 133 + 92 + 47 + GROWTH_GAS + FORS_PHASE_GAS + 125 + LAYER0_GAS
-
-/-- The gas of the body from 0x28da when the verifier accepts: the three layers pass. -/
-def ACCEPT_BODY_GAS : Nat :=
-  35 + 133 + 92 + 47 + GROWTH_GAS + FORS_PHASE_GAS + 125 + LAYER0_PASS_GAS
+/-- The gas of the body from 0x28e5: the start, the FORS phase, the roots and the layers. -/
+def BODY_GAS : Nat := 35 + 145 + 119 + 53 + GROWTH_GAS + FORS_PHASE_GAS + 125 + LAYER0_GAS
 
 /-- A signature of another length than 5,646 bytes is not accepted. -/
 theorem accepts_of_length {c : Call} (h : c.sig.length ≠ 5646) : accepts c = false := by
@@ -81,37 +77,31 @@ theorem accepts_of_length {c : Call} (h : c.sig.length ≠ 5646) : accepts c = f
     exact run_pure _
   simp [accepts, hv]
 
-/-- **The body.** From 0x28da, the code returns 1 when the verifier accepts, and 0 otherwise.
+/-- **The body.** From 0x28e5, the code returns 1 when the verifier accepts, and 0 otherwise.
 
 The state it ends with reads as the start state, and it keeps the substate. -/
 theorem body (hfork : .shapella ≤ fork) {Pw root m0 m1 p len : U256}
-    (hpl : p.toNat + len.toNat < 2 ^ 64)
-    -- Enough gas for an accepted signature, and for every path when the verifier rejects.
-    (hpass : ACCEPT_BODY_GAS ≤ gas)
-    (hgas : accepts ⟨(wordBytes Pw).data.toList, (wordBytes root).data.toList,
-      (wordBytes m0).data.toList, (wordBytes m1).data.toList,
-      bufferRead message.data p.toNat len.toNat⟩ = false → BODY_GAS ≤ gas) :
-    Spec fork (Known CODE message 0x28da [Pw, root, m0, m1, p, len] 96 FREE gas state substate
+    (hpl : p.toNat + len.toNat < 2 ^ 64) (hgas : BODY_GAS ≤ gas) :
+    Spec fork (Known CODE message 0x28e5 [Pw, root, m0, m1, p, len] 96 FREE gas state substate
         returnData)
       (fun evm => Answer state (some (if accepts ⟨(wordBytes Pw).data.toList,
         (wordBytes root).data.toList, (wordBytes m0).data.toList, (wordBytes m1).data.toList,
         bufferRead message.data p.toNat len.toNat⟩ then 1 else 0)) evm ∧
         evm.substate = substate) := by
-  unfold BODY_GAS at hgas
-  unfold ACCEPT_BODY_GAS at hpass
+  unfold BODY_GAS GROWTH_GAS at hgas
   by_cases hl : sub 5646#256 len = 0
   swap
   · -- Another length returns the word 0.
     have hne : len.toNat ≠ 5646 := fun h => hl (by
       rw [sub, show len = 5646#256 from BitVec.eq_of_toNat_eq (by rw [h]; rfl)]; rfl)
     rw [accepts_of_length (by simpa [bufferRead_length] using hne)]
-    exact lenBad hfork hl (by unfold GROWTH_GAS at hpass; omega)
+    exact lenBad hfork hl (by omega)
   have hlen : len.toNat = 5646 := by
     have h := congrArg (· + len) hl
     simp only [sub, BitVec.sub_add_cancel] at h
     rw [show (0 : U256) + len = len from BitVec.zero_add len] at h
     rw [← h]; rfl
-  rw [hlen] at hgas ⊢
+  rw [hlen]
   have hp : p.toNat + 5646 < 2 ^ 64 := by omega
   -- Phase: the length check, the digest and the address words.
   refine Spec.seq (lenOk hl (by omega)) ?_
@@ -119,21 +109,16 @@ theorem body (hfork : .shapella ≤ fork) {Pw root m0 m1 p len : U256}
   refine Spec.seq (setupA hfork (by omega)) ?_
   -- Phase: the 16 FORS trees, whose roots are stored from 0x88.
   refine Spec.seq (forsCall_0 hfork (by omega)) ?_
-  refine Spec.seq (toForsAt (p := p) (by omega)) ?_
-  refine Spec.seq (forsPhase hfork hp (by unfold GROWTH_GAS at hpass ⊢; omega)) ?_
+  refine Spec.seq (toForsAt (p := p) (by unfold GROWTH_GAS; omega)) ?_
+  refine Spec.seq (forsPhase hfork hp (by unfold GROWTH_GAS; omega)) ?_
   refine Triple.exists_pre fun rs => Triple.pure_pre fun hrs => Triple.pure_pre fun hok => ?_
   -- Phase: the hash of the roots, then the three layers.
   refine Spec.seq (Grown.lift (cost := 125) (fun size gas _ hg => hashRoots hrs hg)
-    (by unfold GROWTH_GAS at hpass ⊢; omega)) ?_
+    (by unfold GROWTH_GAS; omega)) ?_
   -- Why: the word of the layers is the verdict of the scheme on the FORS key that the code hashed.
   have hw := accepts_word (root := root) (m0 := m0) (m1 := m1)
     (by rw [wordBytes_keccak, preimage_toList]) (forsKey hrs hok)
   rw [hw]
-  refine layer0 hfork hp (by simp) (by simp) (by unfold GROWTH_GAS at hpass ⊢; omega)
-    fun h => ?_
-  rw [← hw] at h
-  have := hgas (by simpa using h)
-  unfold GROWTH_GAS at hpass this ⊢
-  omega
+  exact layer0 hfork hp (by simp) (by simp) (by unfold GROWTH_GAS; omega)
 
 end LeanSphincsFv

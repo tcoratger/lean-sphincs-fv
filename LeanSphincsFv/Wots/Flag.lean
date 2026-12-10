@@ -4,9 +4,9 @@ public import LeanSphincsFv.Wots.Entry
 public import LeanSphincsFv.Wots.Swar
 
 /-!
-# The flag of the digit sum
+# The digit-sum check
 
-- The code compares with 340 the sum of the 36 top digits of the word of the digits.
+- The code subtracts 340 from the sum of the 36 top digits of the word of the digits.
 -/
 
 @[expose] public section
@@ -67,12 +67,12 @@ theorem toNat_sumQuads (dg : U256) :
   have hM : 2 * M2 < 2 ^ 256 := by unfold M2; decide
   exact Nat.mod_eq_of_lt (by omega)
 
-/-- The word that the code compares with 340: the sum in lane 8 of the product by the ones. -/
+/-- The word from which the code subtracts 340: the sum in lane 8 of the product by the ones. -/
 def digitSum (dg : U256) : U256 :=
   bitwiseAnd (bitwiseShr 128#256 (mul (sumQuads dg) 0x100010001000100010001000100010001#256))
     0xffff#256
 
-theorem okWord_eq (dg : U256) : okWord dg = equal (digitSum dg) 340#256 := rfl
+theorem gapWord_eq (dg : U256) : gapWord dg = sub (digitSum dg) 340#256 := rfl
 
 theorem toNat_digitSum (dg : U256) :
     (digitSum dg).toNat =
@@ -83,18 +83,19 @@ theorem toNat_digitSum (dg : U256) :
     BitVec.toNat_mul, toNat_k, toNat_ffff,
     Nat.and_two_pow_sub_one_eq_mod, toNat_sumQuads, toNat_sumPairs]
 
-/-- **The flag is nonzero exactly when the 36 top digits of the word sum to 340.** -/
-theorem okWord_ne_zero (dg : U256) :
-    okWord dg ≠ 0 ↔
+/-- **The gap is zero exactly when the 36 top digits of the word sum to 340.** -/
+theorem gapWord_eq_zero (dg : U256) :
+    gapWord dg = 0 ↔
       ((List.range 36).map fun i => dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16).sum = 340 := by
-  rw [okWord_eq, ← toNat_digitSum]
-  unfold equal
-  by_cases h : digitSum dg = 340#256
-  · rw [ite_eq_left h, h]
-    simp
-  · rw [ite_eq_right h]
-    simp only [ne_eq, not_true_eq_false, false_iff]
-    intro h'
-    exact h (BitVec.eq_of_toNat_eq (by rw [h']; rfl))
+  rw [gapWord_eq, ← toNat_digitSum, sub]
+  constructor
+  · intro h
+    have h' := congrArg (· + 340#256) h
+    simp only [BitVec.sub_add_cancel] at h'
+    rw [h', show (0 : U256) + 340#256 = 340#256 from BitVec.zero_add _]
+    rfl
+  · intro h
+    rw [show digitSum dg = 340#256 from BitVec.eq_of_toNat_eq (by rw [h]; rfl)]
+    rfl
 
 end LeanSphincsFv

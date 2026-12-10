@@ -27,23 +27,22 @@ def roundsGas (dg : U256) : Nat → Nat
   | n + 1 => roundsGas dg n + (roundGas (n + 1) + chainGas (digit (dShift dg (n + 1))))
 
 /-- The rounds 1 to `n`, for `n` up to 34. -/
-theorem wots_rounds (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : List U256}
+theorem wots_rounds (hfork : .shapella ≤ fork) {dg p ret : U256} {rest : List U256}
     {data Q P8 W : ByteArray} (hdata : data = message.data) (hQ : Q.size = 35)
     (hP8 : P8.size = 8) (hW : W.size = 32) (hrest : rest.length ≤ 990) :
     ∀ n, n ≤ 34 → ∀ budget, roundsGas dg n ≤ budget →
       Hoare fork (WotsPre message (retPc 0) (endWord data Q dg p 0)
-          (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 0) Q P8 W
+          (p :: 0x27a :: dg :: 0x2283 :: ret :: rest) (chainA Q 0) Q P8 W
           (ends data Q dg p 0) budget state substate returnData)
         (WotsPre message (retPc n) (endWord data Q dg p n)
-          (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q n) Q P8 W
+          (p :: 0x27a :: dg :: 0x2283 :: ret :: rest) (chainA Q n) Q P8 W
           (ends data Q dg p n) (budget - roundsGas dg n) state substate returnData)
   | 0, _, budget, _ => Triple.of_imp fun _ h => h
   | n + 1, hn, budget, hb => by
-    have ih := wots_rounds (dg := dg) (p := p) (ok := ok) (ret := ret) hfork hdata hQ hP8 hW
+    have ih := wots_rounds (dg := dg) (p := p) (ret := ret) hfork hdata hQ hP8 hW
       hrest n (by omega) budget
       (by simp only [roundsGas] at hb; omega)
-    have hr := wots_round (i := n + 1) (budget := budget - roundsGas dg n) (dg := dg) (ok := ok)
-      (ret := ret)
+    have hr := wots_round (i := n + 1) (budget := budget - roundsGas dg n) (dg := dg) (ret := ret)
       (rest := rest) (p := p) (state := state) (substate := substate) (returnData := returnData)
       hfork (by omega) (by omega) hdata hQ hP8 hW hrest (by simp only [roundsGas] at hb; omega)
     simp only [Nat.add_sub_cancel] at hr
@@ -63,15 +62,15 @@ theorem readFacts_pk {A Q P8 W E : ByteArray} (hA : A.size = 39) (hQ : Q.size = 
   sp_read [hA, hQ, hP8, hW, hE]
 
 /-- The end: the subroutine stores the last chain end, hashes the public key and returns. -/
-theorem wots_final {h ok ret : U256} {rest : List U256}
+theorem wots_final {h ret : U256} {rest : List U256}
     {A Q P8 W E : ByteArray} {budget : Nat} (hA : A.size = 39) (hQ : Q.size = 35)
     (hP8 : P8.size = 8) (hW : W.size = 32) (hE : E.size = 630) (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hb : 186 ≤ budget) :
-    Hoare fork (Grown CODE message 0x2280 (h :: ok :: ret :: rest) 0xa0 WOTS_TOP
+    Hoare fork (Grown CODE message 0x2283 (h :: ret :: rest) 0xa0 WOTS_TOP
         [(0, A), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] budget state substate returnData)
       (Grown CODE message ret.toNat
-        (ok :: keccak (P8 ++ (W ++ (E ++ memoryReadBytes (wordBytes h) 0 18))) :: rest) 0xa0
+        (keccak (P8 ++ (W ++ (E ++ memoryReadBytes (wordBytes h) 0 18))) :: rest) 0xa0
         WOTS_TOP [(0, A), (0, Q), (0x60, P8), (0x68, W),
           (0x88, E ++ memoryReadBytes (wordBytes h) 0 18)] (budget - 186) state substate
         returnData) := by
@@ -81,7 +80,7 @@ theorem wots_final {h ok ret : U256} {rest : List U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2284) (by sp_code) (by sp_code) (by omega) (by omega) hP8
+  refine Triple.seq (storeEnd (pc := 0x2287) (by sp_code) (by sp_code) (by omega) (by omega) hP8
     hW (by rw [hE]) (by unfold WOTS_TOP; omega) (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 179) (fun size gas hs hg => by
     sp_stepK

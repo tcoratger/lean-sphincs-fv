@@ -12,17 +12,22 @@ OUTPUT = ROOT / "LeanSphincsFv/Body/ForsCalls.lean"
 PHASE = ROOT / "LeanSphincsFv/Body/ForsPhase.lean"
 
 # The return points of the 16 calls of `fors`, in order.
-RETS = [0x29D4, 0x29F0, 0x2A0D, 0x2A2A, 0x2A47, 0x2A64, 0x2A81, 0x2A9E, 0x2ABC, 0x2ADA, 0x2AF8,
-        0x2B16, 0x2B34, 0x2B52, 0x2B70, 0x2B8B]
+RETS = [0x2A42, 0x2A5C, 0x2A77, 0x2A92, 0x2AAD, 0x2AC8, 0x2AE3, 0x2AFE, 0x2B1A, 0x2B36, 0x2B52,
+        0x2B6E, 0x2B8A, 0x2BA6, 0x2BC2, 0x2BD5]
 # JUMPDEST and PUSH of the position of the root, before its MSTORE.
 RET_GAS = 1 + 3
 # The calls of trees 1 to 14: 13 pushes and stack operations, then JUMP.
 CALL_GAS = 13 * 3 + 8
-# The call of tree 15 returns to the point that the stack already holds.
-LAST_CALL_GAS = 12 * 3 + 8
+# The call of tree 15 reuses the words under it, and returns to the point that the stack holds.
+LAST_CALL_GAS = 8 * 3 + 8
 
-S0 = "11147#256 :: B0 :: 11168#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
-S0_TAIL = "B0 :: 11168#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
+# The words that the body keeps under the FORS calls, for the layers and the answer.
+KEPT = ("B0 :: 11242#256 :: PATH0 :: A0 :: 11264#256 :: 11390#256 :: 11445#256 :: PATH2 :: "
+        "5322#256 :: 262143#256 :: T :: d :: p :: 11460#256 :: Pw :: MASK18 :: root :: m1 :: []")
+S0 = f"11221#256 :: {KEPT}"
+S0_TAIL = KEPT
+# The stack under the return point of trees 0 to 14: the words of the next call, then `S0`.
+UNDER = f"p :: 2988#256 :: 1023#256 :: F :: d :: {S0}"
 
 
 def wrap(text: str) -> str:
@@ -65,7 +70,7 @@ def opening(c: int) -> int:
 def render(code: bytes) -> str:
     out = [
         "module\n\n",
-        "public import LeanSphincsFv.Steps\n\n",
+        "public import LeanSphincsFv.Body.Setup\n\n",
         "/-!\n",
         "# The calls of the FORS subroutine in the body\n\n",
         "- At each return point, the code stores the root, then climbs the next tree.\n",
@@ -84,7 +89,7 @@ def render(code: bytes) -> str:
     for c, ret in enumerate(RETS):
         pc, s = store_pc(code, ret)
         assert s == 0x88 + 18 * c
-        rest = f"F :: {S0}" if c < 15 else S0_TAIL
+        rest = UNDER if c < 15 else S0_TAIL
         out.append(
             f"/-- At the return point of tree {c}, the position of its root. -/\n"
             f"theorem retStore_{c} (hgas : {RET_GAS} ≤ gas) :\n"
@@ -99,16 +104,15 @@ def render(code: bytes) -> str:
         pc, _ = store_pc(code, RETS[c - 1])
         start = pc + 1
         if c < 15:
-            target = (f"({tword(c)}) :: F :: add p {opening(c)}#256 :: {RETS[c]}#256 :: "
-                      f"F :: {S0}")
+            target = f"({tword(c)}) :: F :: add p {opening(c)}#256 :: {RETS[c]}#256 :: {UNDER}"
             gas, steps = CALL_GAS, 14
         else:
             target = f"({tword(c)}) :: F :: add p {opening(c)}#256 :: {S0}"
-            gas, steps = LAST_CALL_GAS, 13
+            gas, steps = LAST_CALL_GAS, 9
         out.append(
             f"/-- The call of `fors` for tree {c}. -/\n"
             f"theorem forsCall_{c} (hfork : .shapella ≤ fork) (hgas : {gas} ≤ gas) :\n"
-            f"    Hoare fork (Known CODE message {start} (F :: {S0}) size facts gas state\n"
+            f"    Hoare fork (Known CODE message {start} ({UNDER}) size facts gas state\n"
             f"        substate returnData)\n"
             f"      (Known CODE message 0xa9 ({target}) size facts (gas - {gas}) state\n"
             f"        substate returnData) := by\n"
@@ -120,17 +124,17 @@ def render(code: bytes) -> str:
 
 
 def render_phase(code: bytes) -> str:
-    s0 = ("11147#256 :: leafWord0 Pw d :: 11168#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw "
-          ":: d :: root :: m1 :: []")
-    s0_tail = ("leafWord0 Pw d :: 11168#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw :: d :: "
-               "root :: m1 :: []")
+    s0_tail = (KEPT.replace("B0", "leafWord0 Pw d").replace("A0", "treeWord0 Pw d")
+               .replace("T ::", "tailWord Pw ::"))
+    s0 = f"11221#256 :: {s0_tail}"
+    under = f"p :: 2988#256 :: 1023#256 :: forsWord Pw d :: d :: {s0}"
+    end_pc = f"{store_pc(code, RETS[15])[0] + 1:#x}"
     gs = [CALL_GAS] * 14 + [LAST_CALL_GAS, 0]
 
     def frame(c: int) -> str:
         t = f"({tword(c)})"
         if c < 15:
-            return (f"{t} :: forsWord Pw d :: add p {opening(c)}#256 :: {RETS[c]}#256 :: "
-                    f"forsWord Pw d :: {s0}")
+            return f"{t} :: forsWord Pw d :: add p {opening(c)}#256 :: {RETS[c]}#256 :: {under}"
         return f"{t} :: forsWord Pw d :: add p {opening(c)}#256 :: {s0}"
 
     out = [
@@ -158,7 +162,7 @@ def render_phase(code: bytes) -> str:
             post_pc, post = "0xa9", frame(c + 1)
         else:
             nxt = "(fun _ _ _ _ => Triple.of_imp fun _ h => by rw [Nat.sub_zero]; exact h)"
-            post_pc, post = "0x2b90", s0_tail
+            post_pc, post = end_pc, s0_tail
         g = gs[c]
         out.append(
             f"/-- FORS round {c}. -/\n"
@@ -185,7 +189,7 @@ def render_phase(code: bytes) -> str:
         "    (hgas : FORS_PHASE_GAS ≤ budget) :\n"
         f"    Hoare fork (ForsAt message 0xa9 ({frame(0)}) Pw d p 0 budget state substate\n"
         "        returnData)\n"
-        f"      (ForsAt message 0x2b90 ({s0_tail}) Pw d p 16\n"
+        f"      (ForsAt message {end_pc} ({s0_tail}) Pw d p 16\n"
         "        (budget - FORS_PHASE_GAS) state substate returnData) := by\n"
         "  unfold FORS_PHASE_GAS at hgas ⊢\n"
     )

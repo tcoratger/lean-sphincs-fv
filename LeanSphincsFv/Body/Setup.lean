@@ -44,25 +44,40 @@ abbrev rootsWord (Pw d : U256) : U256 :=
 abbrev forsWord (Pw d : U256) : U256 :=
   bitwiseOr (leafWord0 Pw d) 237684487542793012780631851008#256
 
-/-- The code writes `P` at 0 and 0x60, and the address of the FORS roots at 0x68. -/
-theorem setupA (hfork : .shapella ≤ fork) {d Pw p root m1 : U256} (hgas : 92 ≤ gas) :
-    Hoare fork (Known CODE message 0x2946 [d, Pw, p, root, m1] 160 [] gas state substate
-        returnData)
-      (Known CODE message 0x29b1 [leafWord0 Pw d, 11168#256, treeWord0 Pw d, p, tailWord Pw, Pw,
-        d, root, m1] 160 [(0x68, wordBytes (rootsWord Pw d)), (0x60, P8 Pw), (0, wordBytes Pw)]
-        (gas - 92) state substate returnData) := by
-  iterate 31 sp_stepK
+/-- The layer and the type of the path address of the bottom layer: layer 0, type 2. -/
+abbrev PATH0 : U256 := 158456325028528675187087900672#256
+
+/-- The layer and the type of the path address of the middle layer: layer 1, type 2. -/
+abbrev PATH1 : U256 := 374144419156711147060301773500396981707105818902528#256
+
+/-- The layer and the type of the path address of the top layer: layer 2, type 2. -/
+abbrev PATH2 : U256 := 748288838313422294120445090675765434739024549904384#256
+
+/-- The code writes `P` at 0 and 0x60, the address of the FORS roots at 0x68, and the words that
+the layers use. -/
+theorem setupA (hfork : .shapella ≤ fork) {d Pw p root m1 : U256} (hgas : 119 ≤ gas) :
+    Hoare fork (Known CODE message 0x2977 [d, p, 11460#256, Pw, MASK18, root, m1] 160 [] gas state
+        substate returnData)
+      (Known CODE message 0x2a1b [p, d, 11221#256, leafWord0 Pw d, 11242#256, PATH0, treeWord0 Pw d,
+        11264#256, 11390#256, 11445#256, PATH2, 5322#256, 262143#256, tailWord Pw, d, p, 11460#256,
+        Pw, MASK18, root, m1] 160
+        [(0x68, wordBytes (rootsWord Pw d)), (0x60, P8 Pw), (0, wordBytes Pw)]
+        (gas - 119) state substate returnData) := by
+  iterate 40 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- The call of `fors` for tree 0. -/
 theorem forsCall_0 (hfork : .shapella ≤ fork) {d Pw p root m1 : U256} {size : Nat}
-    {facts : List (Nat × ByteArray)} (hgas : 47 ≤ gas) :
-    Hoare fork (Known CODE message 0x29b1 [leafWord0 Pw d, 11168#256, treeWord0 Pw d, p,
-        tailWord Pw, Pw, d, root, m1] size facts gas state substate returnData)
-      (Known CODE message 0xa9 [bitwiseShr 246#256 d, forsWord Pw d, add p 18#256, 10708#256,
-        forsWord Pw d, 11147#256, leafWord0 Pw d, 11168#256, treeWord0 Pw d, p, tailWord Pw, Pw,
-        d, root, m1] size facts (gas - 47) state substate returnData) := by
-  iterate 14 sp_stepK
+    {facts : List (Nat × ByteArray)} (hgas : 53 ≤ gas) :
+    Hoare fork (Known CODE message 0x2a1b [p, d, 11221#256, leafWord0 Pw d, 11242#256, PATH0,
+        treeWord0 Pw d, 11264#256, 11390#256, 11445#256, PATH2, 5322#256, 262143#256, tailWord Pw,
+        d, p, 11460#256, Pw, MASK18, root, m1] size facts gas state substate returnData)
+      (Known CODE message 0xa9 [bitwiseShr 246#256 d, forsWord Pw d, add p 18#256, 10818#256, p,
+        2988#256, 1023#256, forsWord Pw d, d, 11221#256, leafWord0 Pw d, 11242#256, PATH0,
+        treeWord0 Pw d, 11264#256, 11390#256, 11445#256, PATH2, 5322#256, 262143#256, tailWord Pw,
+        d, p, 11460#256, Pw, MASK18, root, m1] size facts (gas - 53) state substate
+        returnData) := by
+  iterate 16 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 end LeanSphincsFv

@@ -11,8 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "LeanSphincsFv/Wots"
 
 # The return point of chain 0 and the address of the chain subroutine.
-FIRST_RETURN = 0x1AAD
+FIRST_RETURN = 0x1AB0
 CHAIN = 0x375
+# The exit of the subroutine, after the call of chain 35.
+EXIT = 0x2283
 # Round `i` stores the end of chain `i - 1`, writes the index `i` at 0x23 and runs chain `i`.
 ROUNDS = 35
 # Rounds per file of lemmas.
@@ -96,21 +98,21 @@ variable {{fork : Fork}} {{message : Message fork}} {{state : TransactionState}}
 
 def stack(i: int) -> str:
     """The stack under the return address during round `i`."""
-    return "p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest"
+    return f"p :: 0x27a :: dg :: {EXIT:#x} :: ret :: rest"
 
 
 def after(i: int) -> str:
     """The stack under the end of chain `i`, after its call."""
-    return "ok :: ret :: rest" if i == ROUNDS else stack(i)
+    return "ret :: rest" if i == ROUNDS else stack(i)
 
 
 def seg_lemma(r: dict) -> str:
     """The lemma of the segment of round `i`: from after the store to the call of chain `i`."""
     i = r["i"]
-    ret = "0x2280" if i == ROUNDS else f"{r['next']:#x}"
+    ret = f"{EXIT:#x}" if i == ROUNDS else f"{r['next']:#x}"
     return (
         f"/-- Round {i}: the index of chain {i} at 0x23, then the call of the chain. -/\n"
-        f"theorem wots_seg_{i} (hfork : .shapella ≤ fork) {{dg p ok ret : U256}}\n"
+        f"theorem wots_seg_{i} (hfork : .shapella ≤ fork) {{dg p ret : U256}}\n"
         "    {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}\n"
         "    (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)\n"
         f"    (hgas : {r['gas']} ≤ gas) :\n"
@@ -134,12 +136,12 @@ def seg_lemma(r: dict) -> str:
 def round_lemma(r: dict) -> str:
     """The lemma of round `i`: from the return of chain `i - 1` to the return of chain `i`."""
     i = r["i"]
-    nxt = 0x2280 if i == ROUNDS else r["next"]
+    nxt = EXIT if i == ROUNDS else r["next"]
     cost = 4 + 3 + r["gas"]
     bound = 990
     return (
         f"/-- Round {i}: the end of chain {i - 1} is stored, then chain {i} runs. -/\n"
-        f"theorem wots_round_{i} (hfork : .shapella ≤ fork) {{dg p ok ret : U256}}\n"
+        f"theorem wots_round_{i} (hfork : .shapella ≤ fork) {{dg p ret : U256}}\n"
         "    {rest : List U256} {data Q P8 W : ByteArray} {budget : Nat}\n"
         "    (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)\n"
         f"    (hW : W.size = 32) (hrest : rest.length ≤ {bound})\n"
@@ -189,7 +191,7 @@ def render_all(rs: list[dict]) -> str:
     """The file of the gas of every round, and of the rounds by their number."""
     text = HEADER.format(imports="Rounds0\npublic import LeanSphincsFv.Wots.Rounds1",
                          title="The rounds of the one-time key subroutine, by their number")
-    pcs = ", ".join(f"{r['ret']:#x}" for r in rs) + ", 0x2280"
+    pcs = ", ".join(f"{r['ret']:#x}" for r in rs) + f", {EXIT:#x}"
     gases = ", ".join(str(4 + 3 + r["gas"]) for r in rs)
     text += (
         "/-- The return points of the 36 calls of the chain subroutine. -/\n"
@@ -201,16 +203,16 @@ def render_all(rs: list[dict]) -> str:
         "/-- The gas of round `i` but its chain. -/\n"
         "def roundGas (i : Nat) : Nat := ROUND_GASES.getD i 0\n\n"
         "/-- Round `i`, from 1 to 34, stores the end of chain `i - 1`, then runs chain `i`. -/\n"
-        "theorem wots_round (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : List U256}\n"
+        "theorem wots_round (hfork : .shapella ≤ fork) {dg p ret : U256} {rest : List U256}\n"
         "    {data Q P8 W : ByteArray} {budget : Nat} {i : Nat} (h1 : 1 ≤ i) (h34 : i ≤ 34)\n"
         "    (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)\n"
         "    (hW : W.size = 32) (hrest : rest.length ≤ 990)\n"
         "    (hb : roundGas i + chainGas (digit (dShift dg i)) ≤ budget) :\n"
         "    Hoare fork (WotsPre message (retPc (i - 1)) (endWord data Q dg p (i - 1))\n"
-        "        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q (i - 1)) Q P8 W\n"
+        f"        ({stack(0)}) (chainA Q (i - 1)) Q P8 W\n"
         "        (ends data Q dg p (i - 1)) budget state substate returnData)\n"
         "      (WotsPre message (retPc i) (endWord data Q dg p i)\n"
-        "        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q i) Q P8 W\n"
+        f"        ({stack(0)}) (chainA Q i) Q P8 W\n"
         "        (ends data Q dg p i) (budget - (roundGas i + chainGas (digit (dShift dg i))))\n"
         "        state substate returnData) := by\n"
         "  match i, h1, h34 with\n"

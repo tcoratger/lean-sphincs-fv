@@ -24,39 +24,28 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open EthLib.Execution.Blocks.SystemContract (Answer)
 
-/-- A sound upper bound on the gas of every path of the code: 102,094.
+/-- A sound upper bound on the gas of every call of the code: 82,816.
 
-It is the sum of two parts:
+It counts only the gas that the code of the verifier uses, as two parts:
 
 - the dispatcher, from the first byte of the code to the body;
 - the body: the length check, the digest, the 16 FORS trees, the three layers and the answer.
 
 Each part is the sum of the gas of proved segments.
 
-Each layer that passes its digit-sum check is charged its worst digits that sum to 340.
+- A layer whose digits do not sum to 340 returns 0 before its chains.
+- Each layer that passes is charged its worst digits that sum to 340: 16,264 gas of chains.
+- The most expensive path is the one where all three layers pass.
+- The FORS and Merkle path subroutines cost the same gas on every path.
 
-A layer that fails it is charged its worst digits, then the return of 0.
-
-The bound is the most expensive of these paths: the top layer fails its check.
-
-The FORS and Merkle path subroutines cost the same gas on every path. -/
-def GAS_BOUND : Nat := DISPATCH_GAS + BODY_GAS
-
-/-- The bound for every call, written out. -/
-example : GAS_BOUND = 102094 := by decide
-
-/-- A sound upper bound on the gas of an accepted call, whose three layers pass their checks.
-
-It counts only the gas that the code of the verifier uses: 82,852.
-
-Upstream's 82,988 is measured from a test contract, so it adds two costs outside this code:
+Upstream's 82,952 for a warm call is measured from a test contract, so it adds two costs:
 
 - 100 for the warm `STATICCALL` to the verifier;
 - 36 for the test contract's own opcodes around the call, which read the gas left. -/
-def ACCEPT_GAS : Nat := DISPATCH_GAS + ACCEPT_BODY_GAS
+def GAS_BOUND : Nat := DISPATCH_GAS + BODY_GAS
 
-/-- The bound for an accepted call, written out. -/
-example : ACCEPT_GAS = 82852 := by decide
+/-- The bound for every call, written out. -/
+example : GAS_BOUND = 82816 := by decide
 
 /-- What a call returns: whether the verifier accepts, for calldata that decodes and no value.
 
@@ -66,8 +55,18 @@ def answer {fork : Fork} (message : Message fork) : Option U256 :=
   | none => none
   | some call => if message.value = 0 then some (if accepts call then 1 else 0) else none
 
-/-- The code answers what the verifier accepts, with enough gas for the kind of call. -/
-theorem answers_of_gas {fork : Fork}
+/-- **The deployed code answers what the verifier accepts.**
+
+From Shanghai on, with calldata below `2 ^ 64` bytes and enough gas, the call returns that answer.
+
+The state it ends with reads as the state it started from, and it keeps the substate.
+
+It has the same accounts, storage, transient storage and codes.
+
+The gas is EthLib's one counter, not the state gas meter of EIP-8037.
+
+At Hegotá, EthLib does not yet specify the fork, so the statement uses its rules as written. -/
+theorem answers {fork : Fork}
     -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
     --
     -- From Glamsterdam, the result is about EthLib's one gas counter.
@@ -77,15 +76,15 @@ theorem answers_of_gas {fork : Fork}
     {state : TransactionState} {substate : Substate} {returnData : ByteArray}
     -- No chain can pay for `2 ^ 64` bytes of calldata.
     (hdata : message.data.size < 2 ^ 64)
-    -- Enough gas for an accepted call, and for the longest path when the call is not accepted.
-    (hpass : ACCEPT_GAS ≤ gas) (hgas : answer message ≠ some 1 → GAS_BOUND ≤ gas) :
+    -- Enough gas for the longest path through the code.
+    (hgas : GAS_BOUND ≤ gas) :
     -- From the first byte of the code, the frame runs to a stop, and:
     Spec fork (At CODE message 0 [] .empty gas state substate returnData) fun evm =>
       -- it returns the answer, or reverts with no output, and its state reads as the start state;
       Answer state (answer message) evm ∧
       -- it keeps the substate, so it writes no log, takes no access and claims no refund.
       evm.substate = substate := by
-  have hg : DISPATCH_GAS + ACCEPT_BODY_GAS ≤ gas := hpass
+  have hg : DISPATCH_GAS + BODY_GAS ≤ gas := hgas
   -- The empty memory of the first frame is known memory of size 0.
   refine Spec.seq (Triple.of_imp fun _ h => known_of_at_empty h) ?_
   -- Phase: the dispatcher checks the calldata and the value, then jumps to the body.
@@ -118,75 +117,10 @@ theorem answers_of_gas {fork : Fork}
       simp only [wordBytes_loadWord_toList, word, Nat.reduceAdd, Nat.reduceMul]
       rfl
     rw [hans]
-    -- Phase: the body returns the flag of the verifier.
-    refine body hfork (by rw [hp]; omega) (by omega) fun hf => ?_
-    have h := hgas (by rw [hans, hf]; decide)
-    unfold GAS_BOUND at h
-    omega
+    -- Phase: the body returns the word of the verifier.
+    exact body hfork (by rw [hp]; omega) (by omega)
 
-/-- **The deployed code answers what the verifier accepts.**
-
-From Shanghai on, with calldata below `2 ^ 64` bytes and enough gas, the call returns that answer.
-
-The state it ends with reads as the state it started from, and it keeps the substate.
-
-It has the same accounts, storage, transient storage and codes.
-
-The gas is EthLib's one counter, not the state gas meter of EIP-8037.
-
-At Hegotá, EthLib does not yet specify the fork, so the statement uses its rules as written. -/
-theorem answers {fork : Fork}
-    -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
-    --
-    -- From Glamsterdam, the result is about EthLib's one gas counter.
-    (hfork : .shapella ≤ fork)
-    -- The caller, the value, the calldata and the static flag are all left free here.
-    {message : Message fork} {gas : Nat}
-    {state : TransactionState} {substate : Substate} {returnData : ByteArray}
-    -- No chain can pay for `2 ^ 64` bytes of calldata.
-    (hdata : message.data.size < 2 ^ 64)
-    -- Enough gas for the longest path through the code.
-    (hgas : GAS_BOUND ≤ gas) :
-    -- From the first byte of the code, the frame runs to a stop, and:
-    Spec fork (At CODE message 0 [] .empty gas state substate returnData) fun evm =>
-      -- it returns the answer, or reverts with no output, and its state reads as the start state;
-      Answer state (answer message) evm ∧
-      -- it keeps the substate, so it writes no log, takes no access and claims no refund.
-      evm.substate = substate := by
-  have h : ACCEPT_GAS ≤ GAS_BOUND := by decide
-  exact answers_of_gas hfork hdata (Nat.le_trans h hgas) fun _ => hgas
-
-/-- **An accepted call needs at most 82,852 gas.**
-
-From Shanghai on, with calldata below `2 ^ 64` bytes, a call that the verifier accepts returns 1.
-
-The state it ends with reads as the state it started from, and it keeps the substate.
-
-The gas is EthLib's one counter, not the state gas meter of EIP-8037. -/
-theorem answers_of_accepted {fork : Fork}
-    -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
-    (hfork : .shapella ≤ fork)
-    -- The caller, the calldata and the static flag are all left free here.
-    {message : Message fork} {gas : Nat}
-    {state : TransactionState} {substate : Substate} {returnData : ByteArray}
-    -- No chain can pay for `2 ^ 64` bytes of calldata.
-    (hdata : message.data.size < 2 ^ 64)
-    -- The calldata decodes, the call carries no value, and the verifier accepts the signature.
-    (haccept : answer message = some 1)
-    -- Enough gas for the path where all three layers pass their digit-sum checks.
-    (hgas : ACCEPT_GAS ≤ gas) :
-    -- From the first byte of the code, the frame runs to a stop, and:
-    Spec fork (At CODE message 0 [] .empty gas state substate returnData) fun evm =>
-      -- it returns the word 1, and its state reads as the start state;
-      Answer state (answer message) evm ∧
-      -- it keeps the substate, so it writes no log, takes no access and claims no refund.
-      evm.substate = substate :=
-  answers_of_gas hfork hdata hgas fun h => absurd haccept h
-
-/-- Upstream's 82,988 for a warm call: this bound, 100 for the warm call and 36 for measuring. -/
-example : 82852 + 100 + 36 = 82988 := by decide
-
-/-- The same count for a warm call on the longest path: 100 for the call, 36 for measuring. -/
-example : 102094 + 100 + 36 = 102230 := by decide
+/-- Upstream's 82,952 for a warm call: this bound, 100 for the warm call and 36 for measuring. -/
+example : 82816 + 100 + 36 = 82952 := by decide
 
 end LeanSphincsFv
