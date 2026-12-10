@@ -77,6 +77,22 @@ theorem run_digest {R P root m : List UInt8} {dw : U256}
       rw [Nat.div_lt_iff_lt_mul (by positivity)]; norm_num; omega), Nat.div_div_eq_div_mul,
       ← Nat.pow_add, show 96 + (160 - 10 * (c + 1)) = 246 - 10 * c by omega]
 
+/-- One layer of the verifier, run: the one-time key from the signature, then the climb of the
+tree from it. -/
+theorem run_verifyLayer (P M s : List UInt8) (index layer : Nat) :
+    run (Spec.verifyLayer P index layer M s) =
+      (run (Spec.wotsPkFromSig P layer (Spec.position index layer).1
+        (Spec.position index layer).2 M (s.take 652))).map fun k =>
+          run (Spec.climb (Spec.treeNode P layer (Spec.position index layer).1) k
+            (Spec.position index layer).2 (Spec.chunks (s.drop 652) 18)) := by
+  rw [Spec.verifyLayer, show 4 + Spec.V * Spec.N = 652 from rfl]
+  dsimp only
+  rw [run_bind]
+  cases run (Spec.wotsPkFromSig P layer (Spec.position index layer).1
+    (Spec.position index layer).2 M (s.take 652)) with
+  | none => exact run_pure _
+  | some k => exact run_map _ _
+
 section Verify
 
 variable {P root m sig : List UInt8} {index : Nat} {indices : List Nat} {M0 : List UInt8}
