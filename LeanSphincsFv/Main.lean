@@ -156,11 +156,7 @@ theorem answers {fork : Fork}
   have h : ACCEPT_GAS ≤ GAS_BOUND := by decide
   exact answers_of_gas hfork hdata (Nat.le_trans h hgas) fun _ => hgas
 
-/-- An accepted call needs at most 82,852 gas.
-
-Upstream measures 82,988 for an accepted warm call.
-
-That is this bound, 100 for the warm call and 36 for the measuring opcodes. -/
+/-- An accepted call needs at most 82,852 gas. -/
 theorem answers_of_accepted {fork : Fork}
     (hfork : .shapella ≤ fork)
     {message : Message fork} {gas : Nat}
