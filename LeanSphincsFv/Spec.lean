@@ -29,7 +29,10 @@ open EthLib.Execution.Evm (bufferRead)
 /-- The oracles of the model, answered by Keccak-f[1600].
 
 - A forward query of the permutation gets Keccak-f[1600] of its state.
-- `Spec.verify` makes no inverse query and asks for no coin, so their answers are never read. -/
+- `Spec.verify` makes no inverse query and asks for no coin, so their answers are never read.
+
+lean-sphincs runs its test vectors with the same oracles (`Tests/Spec.lean`), which no library
+exports. -/
 def keccakF : QueryImpl RandomPermutationOracles Id
   | .inl n => (0 : Fin (n + 1))
   | .inr (.forward x) => Keccak.keccakF1600 x
@@ -63,15 +66,21 @@ structure Call where
 
 /-- The arguments of the calldata, or nothing when the code reverts on it.
 
-The checks are those of the decoder that the compiler writes, in its order:
+The checks are those of the decoder that the compiler writes, in its order, without its check of the
+value, which `answer` makes:
 
 - the calldata holds a selector, and the selector is that of `verify`;
 - the four words and the offset of `sig` follow the selector;
-- the offset of `sig` is below `2 ^ 64`, and its length word starts before the end;
+- the offset of `sig` is below `2 ^ 64`, and its 32-byte length word lies inside the calldata;
 - the length is below `2 ^ 64`, and the bytes of `sig` end at the end of the calldata or before.
 
 The offset is counted from the first byte after the selector, and the bytes of `sig` follow the
-length word. -/
+length word.
+
+The code compares with signed comparisons, which read as unsigned on calldata shorter than `2 ^ 255`
+bytes.
+
+The first check mirrors the code's own, though the size of the head implies it. -/
 def decode (data : ByteArray) : Option Call :=
   -- The selector, then the head of five words.
   if 4 ≤ data.size ∧ Spec.toNat (bufferRead data 0 4) = SELECTOR ∧ 4 + 5 * 32 ≤ data.size then
