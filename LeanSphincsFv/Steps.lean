@@ -92,12 +92,14 @@ theorem calldatacopy_known_fit {start offset length : U256} {rest : List U256}
 
 open Lean.Parser.Tactic
 
-/-- Proves that a jump destination of the code is valid, from the list of its destinations. -/
+/-- Proves that a jump destination of the code is valid, from a hypothesis or from the list of its
+destinations. -/
 syntax "sp_dest" : tactic
 
 macro_rules
-  | `(tactic| sp_dest) => `(tactic| (simp only [BitVec.reduceToNat, BitVec.toNat_ofNat,
-      Nat.reducePow, Nat.reduceMod]; exact valid_dest (by decide)))
+  | `(tactic| sp_dest) => `(tactic| first
+      | (simp only [BitVec.reduceToNat]; exact valid_dest (by decide))
+      | with_reducible assumption)
 
 /-- A fact about the code at a known position. -/
 syntax "sp_code" : tactic
