@@ -221,17 +221,19 @@ theorem storeSeg (h : CodeAt pc storeBytes) (b : Bool) {hh : U256} {stack : List
     exact Triple.of_imp fun _ h => h
 
 /-- The push of the offset `o` of the sibling. -/
-theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x : U256}
-    {stack : List U256} (hstack : stack.length ≤ 1000) (hgas : 3 ≤ gas) :
-    Hoare fork (Known CODE message pc (x :: 0x12 :: stack) size facts gas state substate
+theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U256}
+    (hy : o = 0x12 → y = 0x12) {stack : List U256} (hstack : stack.length ≤ 1000)
+    (hgas : 3 ≤ gas) :
+    Hoare fork (Known CODE message pc (x :: y :: stack) size facts gas state substate
         returnData)
-      (Known CODE message (pc + (offBytes o).length) (BitVec.ofNat 256 o :: x :: 0x12 :: stack)
+      (Known CODE message (pc + (offBytes o).length) (BitVec.ofNat 256 o :: x :: y :: stack)
         size facts (gas - 3) state substate returnData) := by
   have hl := fun k hk => h.lt (k := k) hk
   have hg := fun k hk => h.get (k := k) hk
   have hp := fun k n hk => h.push (k := k) (n := n) hk
   by_cases h1 : o = 0x12
   · subst h1
+    obtain rfl := hy rfl
     simp only [offBytes, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg ⊢
     rw [show pc = pc + 0 from rfl]
     tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
@@ -346,7 +348,7 @@ theorem levelStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (level
   refine Triple.seq (midSeg hfork hM hz hP hX hY hF hsize (by omega) (by omega)) ?_
   rw [getByte_bit]
   refine Triple.seq (storeSeg hT (bit (t >>> z)) hsize (by simp; omega) (by omega)) ?_
-  refine Triple.seq (offSeg hO ho (by simp; omega) (by omega)) ?_
+  refine Triple.seq (offSeg hO ho (fun _ => rfl) (by simp; omega) (by omega)) ?_
   refine Triple.seq (copySeg hC (bit (t >>> z)) hsize (by simp; omega) (by omega)) ?_
   refine Triple.of_imp fun _ hk => ?_
   have hF1 := keep_tree hF (s := 0x28) (l := 32)
