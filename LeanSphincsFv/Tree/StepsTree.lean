@@ -1,6 +1,7 @@
 module
 
 public import LeanSphincsFv.Steps
+public import LeanSphincsFv.Wots.HashStep
 public import EthLib.Base.Proofs.ByteList
 
 /-!
@@ -82,26 +83,11 @@ end CodeAt
 
 /-! ## Facts of memory -/
 
-/-- The facts apart from a range are what a write to it keeps. -/
-theorem flatMap_outside_of_apart {F : List (Nat × ByteArray)} {s l : Nat}
-    (h : ∀ f ∈ F, Apart s l f = true) : F.flatMap (outside s l) = F := by
-  induction F with
-  | nil => rfl
-  | cons f F ih =>
-    rw [List.flatMap_cons, ih fun g hg => h g (List.mem_cons_of_mem _ hg)]
-    simp [outside, h f List.mem_cons_self]
-
-/-- A fact apart from a range is apart from a smaller range in it. -/
-theorem apart_of_apart {s l s' l' : Nat} {f : Nat × ByteArray} (h : Apart s l f = true)
-    (h1 : s ≤ s') (h2 : s' + l' ≤ s + l) : Apart s' l' f = true := by
-  simp only [Apart, Bool.or_eq_true, decide_eq_true_eq] at h ⊢
-  omega
-
 /-- The facts apart from the 82 bytes from 8, that the trees write, are kept by each of their
 writes. -/
 theorem keep_tree {F : List (Nat × ByteArray)} (hF : ∀ f ∈ F, Apart 8 0x52 f = true) {s l : Nat}
     (h1 : 8 ≤ s := by omega) (h2 : s + l ≤ 0x5a := by omega) : F.flatMap (outside s l) = F :=
-  flatMap_outside_of_apart fun f hf => apart_of_apart (hF f hf) h1 h2
+  flatMap_outside fun f hf => Apart.mono (hF f hf) h1 h2
 
 /-- The first `n` bytes of some bytes, as a list. -/
 theorem toList_memoryReadBytes_zero (b : ByteArray) {n : Nat} (h0 : n ≠ 0) :
