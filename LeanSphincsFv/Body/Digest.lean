@@ -2,6 +2,15 @@ module
 
 public import LeanSphincsFv.Body.Dispatch
 
+/-!
+# The start of the body
+
+The code checks the length of `sig`, and returns the word 0 for another length.
+
+It then hashes `R`, `P`, the root, the frame of the context and the message from 0 into the
+digest.
+-/
+
 @[expose] public section
 
 namespace LeanSphincsFv

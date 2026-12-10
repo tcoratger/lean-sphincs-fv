@@ -29,17 +29,20 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 /-- The index of the hypertree leaf, from the digest. -/
 abbrev idx (d : U256) : Nat := d.toNat / 2 ^ 72 % 2 ^ 23 * 2 ^ 5 + d.toNat / 2 ^ 64 % 2 ^ 5
 
+/-- The tree and the leaf of the bottom layer. -/
 theorem position0 (d : U256) : Spec.position (idx d) 0 = (tree0 d, leaf0 d) := by
   simp only [Spec.position, Spec.LAYERS, idx, tree0, leaf0]
   simp only [List.take_zero, List.sum_nil, List.getD_cons_zero, Nat.pow_zero, Nat.div_one]
   refine Prod.ext ?_ ?_ <;> dsimp only <;> omega
 
+/-- The tree and the leaf of the middle layer. -/
 theorem position1 (d : U256) : Spec.position (idx d) 1 = (tree1 d, leaf1 d) := by
   simp only [Spec.position, Spec.LAYERS, idx, tree1, leaf1]
   simp only [List.take_succ_cons, List.take_zero, List.sum_cons, List.sum_nil,
     List.getD_cons_succ, List.getD_cons_zero]
   refine Prod.ext ?_ ?_ <;> dsimp only <;> omega
 
+/-- The tree and the leaf of the top layer: its tree is 0. -/
 theorem position2 (d : U256) : Spec.position (idx d) 2 = (0, tree1 d) := by
   have h2 : d.toNat / 2 ^ 77 % 2 ^ 18 = d.toNat / 2 ^ 72 % 2 ^ 23 / 32 := by
     rw [show (2 : Nat) ^ 23 = 32 * 2 ^ 18 by norm_num, Nat.mod_mul_right_div_self,

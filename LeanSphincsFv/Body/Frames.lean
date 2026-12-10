@@ -30,6 +30,7 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 /-- The 18 bytes of `P`: the high bytes of its word. -/
 abbrev PL (Pw : U256) : List UInt8 := (wordBytes Pw).data.toList.take 18
 
+/-- `P` has 18 bytes. -/
 theorem length_PL (Pw : U256) : (PL Pw).length = 18 := by
   simp [PL, wordBytes_toList, length_be]
 
@@ -73,10 +74,12 @@ def forsRoot (Pw : U256) (tree leaf c s : Nat) (opening : List UInt8) : List UIn
 def rootsBytes (rs : List U256) : ByteArray :=
   rs.foldl (fun E r => E ++ memoryReadBytes (wordBytes r) 0 18) .empty
 
+/-- One more root adds its 18 bytes after the others. -/
 theorem rootsBytes_concat (rs : List U256) (r : U256) :
     rootsBytes (rs ++ [r]) = rootsBytes rs ++ memoryReadBytes (wordBytes r) 0 18 := by
   simp [rootsBytes, List.foldl_append]
 
+/-- The roots stored so far take 18 bytes each. -/
 theorem size_rootsBytes : ∀ rs : List U256, (rootsBytes rs).size = 18 * rs.length := by
   intro rs
   induction rs using List.reverseRecOn with

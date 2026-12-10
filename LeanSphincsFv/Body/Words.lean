@@ -123,6 +123,7 @@ abbrev tree1 : Nat := d.toNat / 2 ^ 77 % 2 ^ 18
 /-- The leaf of the middle layer. -/
 abbrev leaf1 : Nat := d.toNat / 2 ^ 72 % 2 ^ 5
 
+/-- The tail of `P` in the 10 high bytes of a word. -/
 theorem toNat_tailWord : (tailWord Pw).toNat = tailN Pw * 2 ^ 176 := by
   rw [tailWord, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl (by decide),
     show (115792089237316195423570889227716603735216337268951367145133607836717993164800#256 :
@@ -170,15 +171,18 @@ theorem toNat_leafBits2 : (bitwiseAnd (bitwiseShr 13#256 d) 48356848317144429892
     show (4835684831714442989273088#256 : U256).toNat = (2 ^ 18 - 1) * 2 ^ 64 from rfl, and_mask]
   simp only [tree1, Nat.div_div_eq_div_mul, ← Nat.pow_add]
 
+/-- The tail of `P` and the tree of the bottom layer. -/
 theorem toNat_treeWord0 : (treeWord0 Pw d).toNat = tailN Pw * 2 ^ 176 + tree0 d * 2 ^ 104 := by
   rw [treeWord0, bitwiseOr, BitVec.toNat_or, toNat_tailWord, toNat_treeBits0,
     or_add (k := 176) (by omega) (by simp only [tree0]; omega)]
 
+/-- The address of the leaf of the bottom layer, with type 0. -/
 theorem toNat_leafWord0 :
     (leafWord0 Pw d).toNat = tailN Pw * 2 ^ 176 + tree0 d * 2 ^ 104 + leaf0 d * 2 ^ 64 := by
   rw [leafWord0, bitwiseOr, BitVec.toNat_or, toNat_treeWord0, toNat_leafBits0,
     or_add (k := 104) (by omega) (by simp only [leaf0]; omega)]
 
+/-- The address of the FORS roots: type 4. -/
 theorem toNat_rootsWord : (rootsWord Pw d).toNat =
     tailN Pw * 2 ^ 176 + tree0 d * 2 ^ 104 + 4 * 2 ^ 96 + leaf0 d * 2 ^ 64 := by
   rw [rootsWord, bitwiseOr, BitVec.toNat_or, toNat_leafWord0,
@@ -186,6 +190,7 @@ theorem toNat_rootsWord : (rootsWord Pw d).toNat =
     or_mid (j := 96) (k := 104) (by omega) (by omega) (by omega) (by simp only [leaf0]; omega)
       (by omega)]
 
+/-- The address of the FORS trees: type 3. -/
 theorem toNat_forsWord : (forsWord Pw d).toNat =
     tailN Pw * 2 ^ 176 + tree0 d * 2 ^ 104 + 3 * 2 ^ 96 + leaf0 d * 2 ^ 64 := by
   rw [forsWord, bitwiseOr, BitVec.toNat_or, toNat_leafWord0,
@@ -193,17 +198,20 @@ theorem toNat_forsWord : (forsWord Pw d).toNat =
     or_mid (j := 96) (k := 104) (by omega) (by omega) (by omega) (by simp only [leaf0]; omega)
       (by omega)]
 
+/-- The address of the tree of the bottom layer: type 2. -/
 theorem toNat_pathWord0 : (pathWord0 (treeWord0 Pw d)).toNat =
     tailN Pw * 2 ^ 176 + tree0 d * 2 ^ 104 + 2 * 2 ^ 96 := by
   rw [pathWord0, bitwiseOr, BitVec.toNat_or, toNat_treeWord0,
     show (158456325028528675187087900672#256 : U256).toNat = 2 * 2 ^ 96 from rfl,
     or_add (k := 104) (by omega) (by omega)]
 
+/-- The tail of `P` and the tree of the middle layer. -/
 theorem toNat_treeWord1 : (treeWord1 (tailWord Pw) d).toNat =
     tailN Pw * 2 ^ 176 + tree1 d * 2 ^ 104 := by
   rw [treeWord1, bitwiseOr, BitVec.toNat_or, toNat_tailWord, toNat_treeBits1,
     or_add (k := 176) (by omega) (by simp only [tree1]; omega)]
 
+/-- The address of the leaf of the middle layer: layer 1, type 0. -/
 theorem toNat_leafWord1 : (leafWord1 (tailWord Pw) d).toNat =
     tailN Pw * 2 ^ 176 + 1 * 2 ^ 168 + (tree1 d * 2 ^ 104 + leaf1 d * 2 ^ 64) := by
   rw [leafWord1, toNat_bitwiseOr, toNat_bitwiseOr,
@@ -215,6 +223,7 @@ theorem toNat_leafWord1 : (leafWord1 (tailWord Pw) d).toNat =
     or_mid (j := 168) (k := 176) (by omega) (by omega) (by omega)
       (by simp only [tree1, leaf1]; omega) (by omega)]
 
+/-- The address of the tree of the middle layer: layer 1, type 2. -/
 theorem toNat_pathWord1 : (pathWord1 (treeWord1 (tailWord Pw) d)).toNat =
     tailN Pw * 2 ^ 176 + 1 * 2 ^ 168 + tree1 d * 2 ^ 104 + 2 * 2 ^ 96 := by
   rw [pathWord1, bitwiseOr, BitVec.toNat_or, toNat_treeWord1,
@@ -224,6 +233,7 @@ theorem toNat_pathWord1 : (pathWord1 (treeWord1 (tailWord Pw) d)).toNat =
       (by simp only [tree1]; omega) (by omega),
     or_add (k := 104) (by omega) (by omega)]
 
+/-- The address of the leaf of the top layer: layer 2, tree 0, type 0. -/
 theorem toNat_leafWord2 : (leafWord2 (tailWord Pw) d).toNat =
     tailN Pw * 2 ^ 176 + 2 * 2 ^ 168 + tree1 d * 2 ^ 64 := by
   rw [leafWord2, toNat_bitwiseOr, toNat_bitwiseOr,
@@ -235,6 +245,7 @@ theorem toNat_leafWord2 : (leafWord2 (tailWord Pw) d).toNat =
     or_mid (j := 168) (k := 176) (by omega) (by omega) (by omega) (by simp only [tree1]; omega)
       (by omega)]
 
+/-- The address of the tree of the top layer: layer 2, tree 0, type 2. -/
 theorem toNat_pathWord2 : (pathWord2 (tailWord Pw)).toNat =
     tailN Pw * 2 ^ 176 + 2 * 2 ^ 168 + 2 * 2 ^ 96 := by
   rw [pathWord2, bitwiseOr, BitVec.toNat_or, toNat_tailWord,
