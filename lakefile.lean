@@ -12,3 +12,7 @@ require leansphincs from git "https://github.com/ethereum/lean-sphincs" @ "16460
 lean_lib LeanSphincsFv where
   -- EthLib's modules use the module system, so the modules that import them do too.
   requiresModuleSystem := true
+
+/-- The check of the axioms of the main theorems. -/
+lean_lib Checks where
+  requiresModuleSystem := true
