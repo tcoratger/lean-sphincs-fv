@@ -156,17 +156,31 @@ theorem answers {fork : Fork}
   have h : ACCEPT_GAS ≤ GAS_BOUND := by decide
   exact answers_of_gas hfork hdata (Nat.le_trans h hgas) fun _ => hgas
 
-/-- An accepted call needs at most 82,852 gas. -/
+/-- **An accepted call needs at most 82,852 gas.**
+
+From Shanghai on, with calldata below `2 ^ 64` bytes, a call that the verifier accepts returns 1.
+
+The state it ends with reads as the state it started from, and it keeps the substate.
+
+The gas is EthLib's one counter, not the state gas meter of EIP-8037. -/
 theorem answers_of_accepted {fork : Fork}
+    -- Every fork from Shanghai: the code uses no opcode newer than PUSH0.
     (hfork : .shapella ≤ fork)
+    -- The caller, the calldata and the static flag are all left free here.
     {message : Message fork} {gas : Nat}
     {state : TransactionState} {substate : Substate} {returnData : ByteArray}
+    -- No chain can pay for `2 ^ 64` bytes of calldata.
     (hdata : message.data.size < 2 ^ 64)
-    -- The call carries a signature that the verifier accepts.
+    -- The calldata decodes, the call carries no value, and the verifier accepts the signature.
     (haccept : answer message = some 1)
+    -- Enough gas for the path where all three layers pass their digit-sum checks.
     (hgas : ACCEPT_GAS ≤ gas) :
+    -- From the first byte of the code, the frame runs to a stop, and:
     Spec fork (At CODE message 0 [] .empty gas state substate returnData) fun evm =>
-      Answer state (answer message) evm ∧ evm.substate = substate :=
+      -- it returns the word 1, and its state reads as the start state;
+      Answer state (answer message) evm ∧
+      -- it keeps the substate, so it writes no log, takes no access and claims no refund.
+      evm.substate = substate :=
   answers_of_gas hfork hdata hgas fun h => absurd haccept h
 
 /-- Upstream's 82,988 for a warm call: this bound, 100 for the warm call and 36 for measuring. -/
