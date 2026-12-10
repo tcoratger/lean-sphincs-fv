@@ -6,14 +6,9 @@ public import Scheme.Spec
 /-!
 # What a call of the verifier must answer
 
-A call of `verify(bytes32 P, bytes32 root, bytes32 m0, bytes32 m1, bytes sig)` decodes its calldata
-as the Solidity compiler does, and reverts when the calldata does not decode.
-
-A call that decodes and carries no value returns the ABI word of a boolean: true exactly when the
-padding of the key and of the message is zero and leanSPHINCS accepts the signature.
-
-leanSPHINCS is the scheme of lean-sphincs (`Scheme/Spec.lean`), with the permutation of its model
-answered by Keccak-f[1600] of lean-sphincs (`Scheme/Keccak.lean`).
+- The calldata decodes as the arguments of `verify(bytes32,bytes32,bytes32,bytes32,bytes)`.
+- A call that decodes and carries no value returns whether the verifier accepts them.
+- The scheme is leanSPHINCS (lean-sphincs, `Scheme/Spec.lean`) over Keccak-f[1600].
 -/
 
 @[expose] public section
@@ -26,16 +21,15 @@ open EthLib.Execution.Evm (bufferRead)
 
 /-! ## leanSPHINCS over Keccak-f[1600] -/
 
-/-- The oracles of the model, answered by Keccak-f[1600].
-
-- A forward query of the permutation gets Keccak-f[1600] of its state.
-- `Spec.verify` makes no inverse query and asks for no coin, so their answers are never read.
-
-lean-sphincs runs its test vectors with the same oracles (`Tests/Spec.lean`), which no library
-exports. -/
+/-- The oracles of the model, answered by Keccak-f[1600]. -/
 def keccakF : QueryImpl RandomPermutationOracles Id
+  -- lean-sphincs runs its test vectors with the same oracles (`Tests/Spec.lean`).
+  --
+  -- The verifier asks for no coin, so this answer is never read.
   | .inl n => (0 : Fin (n + 1))
+  -- A forward query of the permutation gets Keccak-f[1600] of its state.
   | .inr (.forward x) => Keccak.keccakF1600 x
+  -- The verifier makes no inverse query, so this answer is never read.
   | .inr (.inverse y) => y
 
 /-- A computation of the scheme, run over Keccak-f[1600]. -/
@@ -47,8 +41,9 @@ def run {α : Type} (x : Spec.Perm α) : α :=
 /-- The selector of `verify(bytes32,bytes32,bytes32,bytes32,bytes)`. -/
 def SELECTOR : Nat := 0xf2fd7e98
 
-/-- The 32 bytes of the calldata from byte `start`, as CALLDATALOAD reads them: zero past the end. -/
+/-- The 32 bytes of the calldata from byte `start`, as CALLDATALOAD reads them. -/
 def word (data : ByteArray) (start : Nat) : List UInt8 :=
+  -- Bytes past the end of the calldata read as zero.
   bufferRead data start 32
 
 /-- The arguments of a call, as the decoder gives them to the function. -/
@@ -64,32 +59,29 @@ structure Call where
   /-- The bytes of the signature. -/
   sig : List UInt8
 
-/-- The arguments of the calldata, or nothing when the code reverts on it.
-
-The checks are those of the decoder that the compiler writes, in its order, without its check of the
-value, which `answer` makes:
-
-- the calldata holds a selector, and the selector is that of `verify`;
-- the four words and the offset of `sig` follow the selector;
-- the offset of `sig` is below `2 ^ 64`, and its 32-byte length word lies inside the calldata;
-- the length is below `2 ^ 64`, and the bytes of `sig` end at the end of the calldata or before.
-
-The offset is counted from the first byte after the selector, and the bytes of `sig` follow the
-length word.
-
-The code compares with signed comparisons, which read as unsigned on calldata shorter than `2 ^ 255`
-bytes.
-
-The first check mirrors the code's own, though the size of the head implies it. -/
+/-- The arguments of the calldata, or nothing when the code reverts on it. -/
 def decode (data : ByteArray) : Option Call :=
-  -- The selector, then the head of five words.
+  -- The checks are those of the compiler's decoder, in its order.
+  --
+  -- The check of the value is apart, in the answer of a call.
+  --
+  -- The code compares with signed comparisons.
+  --
+  -- They read as unsigned on calldata shorter than `2 ^ 255` bytes.
+  --
+  -- The selector is that of `verify`, then the head of five words follows it.
+  --
+  -- The first check mirrors the code's own, though the size of the head implies it.
   if 4 ≤ data.size ∧ Spec.toNat (bufferRead data 0 4) = SELECTOR ∧ 4 + 5 * 32 ≤ data.size then
-    -- The fifth word of the head: the offset of `sig`.
+    -- The fifth word of the head: the offset of `sig`, from the first byte after the selector.
     let offset := Spec.toNat (word data (4 + 4 * 32))
+    -- The offset is below `2 ^ 64`, and the 32-byte length word lies inside the calldata.
     if offset < 2 ^ 64 ∧ 4 + offset + 31 < data.size then
       -- The length word of `sig`, at the offset.
       let length := Spec.toNat (word data (4 + offset))
+      -- The length is below `2 ^ 64`, and `sig` ends at or before the end of the calldata.
       if length < 2 ^ 64 ∧ 4 + offset + 32 + length ≤ data.size then
+        -- The four words, then the bytes of `sig` after its length word.
         some ⟨word data 4, word data (4 + 32), word data (4 + 2 * 32), word data (4 + 3 * 32),
           bufferRead data (4 + offset + 32) length⟩
       else none
@@ -106,8 +98,8 @@ def zeros (bytes : List UInt8) : Bool :=
 
 - The 14 low bytes of the words of `P` and of the root are zero.
 - The 28 low bytes of `m1` are zero.
-- leanSPHINCS accepts the signature of the 36-byte message `m0 ‖ m1[0..4]` under the 36-byte key
-  `P[0..18] ‖ root[0..18]`. -/
+- leanSPHINCS accepts the signature under the 36-byte key `P[0..18] ‖ root[0..18]`.
+- The signed message is the 36 bytes `m0 ‖ m1[0..4]`. -/
 def accepts (call : Call) : Bool :=
   zeros (call.P.drop Spec.N) && zeros (call.root.drop Spec.N) && zeros (call.m1.drop 4) &&
     run (Spec.verify (call.P.take Spec.N ++ call.root.take Spec.N) (call.m0 ++ call.m1.take 4)

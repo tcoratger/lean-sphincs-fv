@@ -1,17 +1,15 @@
 module
 
 public import LeanSphincsFv.Tree.Bridge
-public import LeanSphincsFv.Wots.Lists
 public import LeanSphincsFv.Tree.Starts
 public import LeanSphincsFv.Tree.Ends
 
 /-!
 # The climb of a tree, level by level
 
-After level `z`, memory holds at 0x28 and 0x3a the value that the climb of the scheme reaches
-after `z` siblings, and sibling `z`, in the order of bit `z` of the leaf index.
-
-Each level of the code keeps this, and the root hashes the last pair into the root of the climb.
+- After level `z`, memory holds at 0x28 and 0x3a the climb so far and sibling `z`.
+- Their order is bit `z` of the leaf index.
+- The root hashes the last pair into the root of the climb.
 -/
 
 @[expose] public section
@@ -57,12 +55,12 @@ theorem climbTo_succ (z : Nat) :
 
 /-! ## The words of a level -/
 
-/-- The address word of a level is the base address with the height in word 2 and the shifted
-index in word 3. -/
+/-- The address word of a level: the base, the height in word 2 and the shifted index in word 3. -/
 theorem levelWord_toList {base t : U256} {tail : List UInt8} {L tree T kp z : Nat}
-    (htail : tail.length = 10) (hbase : (wordBytes base).toList = tail ++ Spec.adrs L tree T kp 0 0)
+    (htail : tail.length = 10)
+    (hbase : (wordBytes base).data.toList = tail ++ Spec.adrs L tree T kp 0 0)
     (hz : z < 2 ^ 32) (hi : t.toNat / 2 ^ z < 2 ^ 32) :
-    (wordBytes (levelWord base (t >>> z) z)).toList =
+    (wordBytes (levelWord base (t >>> z) z)).data.toList =
       tail ++ Spec.adrs L tree T kp z (t.toNat / 2 ^ z) := by
   have hadrs : ∀ a b, tail ++ Spec.adrs L tree T kp a b =
       (tail ++ Spec.be 1 L ++ Spec.be 8 tree ++ Spec.be 1 T ++ Spec.be 4 kp) ++ Spec.be 4 a ++
@@ -83,43 +81,39 @@ theorem levelWord_toList {base t : U256} {tail : List UInt8} {L tree T kp z : Na
   rw [Nat.mod_eq_of_lt (by omega), Nat.mul_comm z]
   exact or_three hz hi
 
-/-- The 18 bytes of the hash of a level are the tweakable hash of the scheme, at the address of
-the level, of the two values. -/
+/-- The hash of a level is the scheme's tweakable hash of the two values at its address. -/
 theorem levelNode_toList {P8 X Y : ByteArray} {base t : U256} {tail : List UInt8}
     {L tree T kp z : Nat} (htail : tail.length = 10)
-    (hbase : (wordBytes base).toList = tail ++ Spec.adrs L tree T kp 0 0) (hz : z < 2 ^ 32)
+    (hbase : (wordBytes base).data.toList = tail ++ Spec.adrs L tree T kp 0 0) (hz : z < 2 ^ 32)
     (hi : t.toNat / 2 ^ z < 2 ^ 32) :
-    (levelNode P8 base t z X Y).toList =
-      run (Spec.th (P8.toList ++ tail) (Spec.adrs L tree T kp z (t.toNat / 2 ^ z))
-        (X.toList ++ Y.toList)) := by
-  rw [levelNode, toList_memoryReadBytes_zero _ (by decide), th_eq_keccak, levelHash,
-    ← byteArray_toList (P8 ++ _), toList_append, toList_append, toList_append,
-    levelWord_toList htail hbase hz hi]
-  simp only [List.append_assoc]
+    (levelNode P8 base t z X Y).data.toList =
+      run (Spec.th (P8.data.toList ++ tail) (Spec.adrs L tree T kp z (t.toNat / 2 ^ z))
+        (X.data.toList ++ Y.data.toList)) := by
+  rw [levelNode, toList_memoryReadBytes, List.drop_zero, levelHash, wordBytes_keccak, run_th]
+  simp only [ByteArray.toList_data_append, levelWord_toList htail hbase hz hi, List.append_assoc]
+  rfl
 
 /-- The sibling `o` bytes after the path at `p` is the read of the calldata there. -/
 theorem sibling_toList {data : ByteArray} {p : U256} {o : Nat} (hp : p.toNat + o < 2 ^ 256) :
-    (sibling data p o).toList = bufferRead data (p.toNat + o) 18 := by
-  rw [sibling, toList_mk]
+    (sibling data p o).data.toList = bufferRead data (p.toNat + o) 18 := by
+  dsimp only [sibling]
   congr 1
   simp only [add, BitVec.toNat_add, BitVec.toNat_ofNat]
   rw [Nat.mod_eq_of_lt (show o < 2 ^ 256 by omega), Nat.mod_eq_of_lt hp]
 
 /-! ## The levels keep the climb -/
 
-/-- What a tree knows of its address: the 10 bytes `tail` of `P` above `P8`, the base address
-word, the nodes of the scheme as hashes at the addresses of the code, and the bits of the index
-`t` of the code as those of the leaf index `idx` of the scheme. -/
+/-- What a tree knows of its address, its nodes and its leaf index. -/
 structure TreeFacts (P8 : ByteArray) (tail : List UInt8) (base t : U256) (L tree T kp : Nat)
     (node : Nat → Nat → Spec.Bytes → Spec.Perm Spec.Bytes) (idx H : Nat) : Prop where
   /-- `P` has 18 bytes. -/
   htail : tail.length = 10
   /-- The base address word: `tail`, then the address with words 2 and 3 zero. -/
-  hbase : (wordBytes base).toList = tail ++ Spec.adrs L tree T kp 0 0
+  hbase : (wordBytes base).data.toList = tail ++ Spec.adrs L tree T kp 0 0
   /-- A node at height `z` is the tweakable hash at the address of height `z` of the code. -/
   hnode : ∀ z x, 1 ≤ z → z ≤ H →
     run (node z (idx / 2 ^ z) x) =
-      run (Spec.th (P8.toList ++ tail) (Spec.adrs L tree T kp z (t.toNat / 2 ^ z)) x)
+      run (Spec.th (P8.data.toList ++ tail) (Spec.adrs L tree T kp z (t.toNat / 2 ^ z)) x)
   /-- Below the root, the bits of `t` are those of `idx`. -/
   hbit : ∀ z, z < H → t.toNat / 2 ^ z % 2 = idx / 2 ^ z % 2
   /-- The index fits in word 3. -/
@@ -130,14 +124,14 @@ structure TreeFacts (P8 : ByteArray) (tail : List UInt8) (base t : U256) (L tree
 /-- Two values in memory hold the pair of the climb at height `z + 1`. -/
 def Pair (node : Nat → Nat → Spec.Bytes → Spec.Perm Spec.Bytes) (v0 : Spec.Bytes) (idx : Nat)
     (sib : Nat → Spec.Bytes) (z : Nat) (X Y : ByteArray) : Prop :=
-  X.size = 18 ∧ Y.size = 18 ∧ X.toList ++ Y.toList = pairAt node v0 idx sib z
+  X.size = 18 ∧ Y.size = 18 ∧ X.data.toList ++ Y.data.toList = pairAt node v0 idx sib z
 
 variable {P8 : ByteArray} {tail : List UInt8} {base t : U256} {L tree T kp H : Nat}
 
 /-- The hash of a level is the next value of the climb. -/
 theorem levelNode_climb (hT : TreeFacts P8 tail base t L tree T kp node idx H) {z : Nat}
     (hz : z + 1 ≤ H) {X Y : ByteArray} (hXY : Pair node v0 idx sib z X Y) :
-    (levelNode P8 base t (z + 1) X Y).toList = climbTo node v0 idx sib (z + 1) := by
+    (levelNode P8 base t (z + 1) X Y).data.toList = climbTo node v0 idx sib (z + 1) := by
   have hi : t.toNat / 2 ^ (z + 1) < 2 ^ 32 :=
     Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hT.ht
   rw [levelNode_toList hT.htail hT.hbase (by have := hT.hH; omega) hi, hXY.2.2, climbTo_succ,
@@ -146,7 +140,7 @@ theorem levelNode_climb (hT : TreeFacts P8 tail base t L tree T kp node idx H) {
 /-- The two values after a level hold the pair of the climb at the next height. -/
 theorem pair_level (hT : TreeFacts P8 tail base t L tree T kp node idx H) {z : Nat}
     (hz : z + 1 < H) {X Y S : ByteArray} (hXY : Pair node v0 idx sib z X Y) (hS : S.size = 18)
-    (hs : S.toList = sib (z + 1)) :
+    (hs : S.data.toList = sib (z + 1)) :
     Pair node v0 idx sib (z + 1)
       (levelLeft (bit (t >>> (z + 1))) (levelNode P8 base t (z + 1) X Y) S)
       (levelRight (bit (t >>> (z + 1))) (levelNode P8 base t (z + 1) X Y) S) := by
@@ -175,8 +169,7 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 theorem size_sibling (data : ByteArray) (p : U256) (o : Nat) : (sibling data p o).size = 18 :=
   size_bufferRead _ _ _
 
-/-- A level of height `z + 1` takes the pair of the climb at height `z + 1` to the pair at the
-next height. -/
+/-- A level of height `z + 1` takes the pair of the climb at its height to the next pair. -/
 theorem levelSem (hfork : .shapella ≤ fork) (hT : TreeFacts P8 tail base t L tree T kp node idx H)
     {z o : Nat} (h : CodeAt pc (levelBytes (z + 1) o)) (hz : z + 1 < H) (ho : o < 65536)
     {p A : U256} {X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8)
@@ -194,8 +187,7 @@ theorem levelSem (hfork : .shapella ≤ fork) (hT : TreeFacts P8 tail base t L t
     (Triple.of_imp fun _ hk => ⟨_, _, pair_level hT hz hXY (size_sibling _ _ _)
       (by rw [sibling_toList hp, hs]), hk⟩)
 
-/-- The last level, of height `z + 1`, takes the pair of the climb at height `z + 1` to the pair
-at the next height. -/
+/-- The last level, of height `z + 1`, takes the pair of the climb at its height to the next. -/
 theorem lastSem (hfork : .shapella ≤ fork) (hT : TreeFacts P8 tail base t L tree T kp node idx H)
     {z o : Nat} (h : CodeAt pc (lastBytes (z + 1) o)) (hz : z + 1 < H) (ho : o < 65536)
     (ho12 : o ≠ 0x12) {p A : U256} {X Y : ByteArray} {F : List (Nat × ByteArray)}
@@ -214,8 +206,7 @@ theorem lastSem (hfork : .shapella ≤ fork) (hT : TreeFacts P8 tail base t L tr
     (Triple.of_imp fun _ hk => ⟨_, _, pair_level hT hz hXY (size_sibling _ _ _)
       (by rw [sibling_toList hp, hs]), hk⟩)
 
-/-- The root, of height `z + 1`, hashes the pair of the climb at height `z + 1` into the value of
-the climb over all `z + 1` siblings, and jumps back with it. -/
+/-- The root, of height `z + 1`, hashes the last pair into the end of the climb, and jumps back. -/
 theorem rootSem (hfork : .shapella ≤ fork) {z : Nat}
     (hT : TreeFacts P8 tail base t L tree T kp node idx (z + 1)) (h : CodeAt pc (rootBytes (z + 1)))
     {ret : U256} {X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8)
@@ -225,18 +216,17 @@ theorem rootSem (hfork : .shapella ≤ fork) {z : Nat}
     Hoare fork (Known CODE message pc
         (t :: base :: BitVec.ofNat 256 ((z + 1) * 2 ^ 32) :: ret :: rest) size
         ((0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
-      (fun evm => ∃ r : U256, (wordBytes r).toList.take 18 = climbTo node v0 idx sib (z + 1) ∧
+      (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 = climbTo node v0 idx sib (z + 1) ∧
         Known CODE message ret.toNat (r :: rest) size ((0, P8) :: F) (gas - ROOT_GAS) state
           substate returnData evm) :=
   Triple.seq (rootStep hfork h hT.hH hP hXY.1 hXY.2.1 hF hsize hrest hret hgas)
     (Triple.of_imp fun _ hk => ⟨_, by
       rw [← levelNode_climb hT (le_refl _) hXY, levelNode,
-        toList_memoryReadBytes_zero _ (by decide)],
+        toList_memoryReadBytes, List.drop_zero],
       hk.mono fun f hf => List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ hf))⟩)
 
-/-- `n` regular levels in a row, the first of height `z0 + 1`, at the positions `pcs`, with their
-siblings `os j` bytes after the path. -/
+/-- `n` regular levels in a row, the first of height `z0 + 1`, keep the pair of the climb. -/
 theorem levelsSem (hfork : .shapella ≤ fork)
     (hT : TreeFacts P8 tail base t L tree T kp node idx H) {z0 : Nat} {pcs os : Nat → Nat}
     {p A : U256} {F : List (Nat × ByteArray)} (hP : P8.size = 8)

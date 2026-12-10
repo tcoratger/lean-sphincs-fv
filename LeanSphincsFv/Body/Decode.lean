@@ -1,16 +1,13 @@
 module
 
 public import LeanSphincsFv.Spec
-public import LeanSphincsFv.Wots.Words
-public import LeanSphincsFv.Wots.Flag
+public import LeanSphincsFv.Bytes
+public import LeanSphincsFv.Steps
 
 /-!
 # The checks of the decoder, as numbers
 
-Each check of the dispatcher compares words of the calldata.
-
-On calldata shorter than `2 ^ 64` bytes, each comparison is the comparison of numbers that
-`decode` makes.
+- On calldata below `2 ^ 64` bytes, each comparison of the code is one of the decoder's checks.
 -/
 
 @[expose] public section
@@ -29,7 +26,7 @@ theorem toNat_loadWord (data : ByteArray) (s : Nat) :
     (loadWord data s 32).toNat = Spec.toNat (word data s) := by
   have h := ofBE_lt (bufferRead data s 32)
   rw [bufferRead_length] at h
-  rw [loadWord, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simpa using h), toNat_eq_ofBE, word]
+  rw [loadWord, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simpa using h), specToNat_eq_ofBE, word]
 
 /-- The size of the calldata, as a word. -/
 theorem toNat_size (hn : message.data.size < 2 ^ 64) :
@@ -43,13 +40,13 @@ theorem toSigned_of_lt {w : U256} (h : w.toNat < 2 ^ 255) : U256.toSigned w = w.
 /-- The selector of the calldata: the top 4 bytes of the first word. -/
 theorem toNat_selector (data : ByteArray) :
     (bitwiseShr 224#256 (loadWord data 0 32)).toNat = Spec.toNat (bufferRead data 0 4) := by
-  rw [toNat_bitwiseShr (k := 224) (by decide), toNat_loadWord, word,
-    show (32 : Nat) = 4 + 28 from rfl, bufferRead_add, toNat_eq_ofBE, toNat_eq_ofBE,
+  rw [toNat_bitwiseShr, show (224#256 : U256).toNat = 224 from rfl, toNat_loadWord, word,
+    show (32 : Nat) = 4 + 28 from rfl, bufferRead_add, specToNat_eq_ofBE, specToNat_eq_ofBE,
     EthLib.Base.ByteOrder.ofBE_append, bufferRead_length]
   have h := ofBE_lt (bufferRead data (0 + 4) 28)
   rw [bufferRead_length] at h
-  rw [show (256 : Nat) ^ 28 = 2 ^ 224 by norm_num] at h ⊢
-  rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt h, Nat.zero_add]
+  rw [show (256 : Nat) ^ 28 = 2 ^ 224 from rfl] at h ⊢
+  rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt h, Nat.zero_add]
 
 /-- A flag word is zero exactly when its condition fails. -/
 theorem flag_eq_zero {c : Prop} [Decidable c] : ((if c then 1 else 0 : U256) = 0) ↔ ¬c := by

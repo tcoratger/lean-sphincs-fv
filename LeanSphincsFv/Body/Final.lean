@@ -6,8 +6,7 @@ public import LeanSphincsFv.Body.Decode
 /-!
 # The word that the body returns
 
-The code returns 1 exactly when the root it reached is the second word of the key, and the
-padding of `P`, of the root and of `m1` is zero.
+- The code returns 1 when the root it reached is the root of the key and the padding is zero.
 -/
 
 @[expose] public section
@@ -23,7 +22,7 @@ theorem zeros_iff (l : List UInt8) : zeros l = true ↔ Spec.toNat l = 0 := by
   induction l using List.reverseRecOn with
   | nil => simp [zeros, Spec.toNat]
   | append_singleton l b ih =>
-    rw [toNat_eq_ofBE, EthLib.Base.ByteOrder.ofBE_append_singleton, ← toNat_eq_ofBE]
+    rw [specToNat_eq_ofBE, EthLib.Base.ByteOrder.ofBE_append_singleton, ← specToNat_eq_ofBE]
     simp only [zeros, List.all_append, List.all_cons, List.all_nil, Bool.and_true,
       Bool.and_eq_true, beq_iff_eq] at ih ⊢
     rw [ih]
@@ -35,8 +34,7 @@ theorem zeros_iff (l : List UInt8) : zeros l = true ↔ Spec.toNat l = 0 := by
       simp only [UInt8.toNat_zero]
       omega
 
-/-- The bytes of a word after the first `k` are zero exactly when the word is zero modulo
-`256 ^ (32 - k)`. -/
+/-- The bytes of a word after the first `k` are zero exactly when `256 ^ (32 - k)` divides it. -/
 theorem zeros_drop (w : U256) {k : Nat} (hk : k ≤ 32) :
     zeros ((wordBytes w).data.toList.drop k) = true ↔ w.toNat % 256 ^ (32 - k) = 0 := by
   rw [wordBytes_toList, show 32 = k + (32 - k) by omega, be_add,
@@ -53,8 +51,7 @@ theorem flag_and {a b : Prop} [Decidable a] [Decidable b] :
     bitwiseAnd (if a then 1 else 0) (if b then 1 else 0) = (if a ∧ b then 1 else 0 : U256) := by
   by_cases ha : a <;> by_cases hb : b <;> simp [ha, hb, bitwiseAnd]
 
-/-- The root reached, masked to its 18 high bytes, is the key word exactly when the key word has
-no padding and the high bytes agree. -/
+/-- The masked root is the key word exactly when the key word has no padding and they agree. -/
 theorem mask_eq_iff (r root : U256) :
     bitwiseAnd r MASK18 = root ↔
       root.toNat % 2 ^ 112 = 0 ∧ r.toNat / 2 ^ 112 = root.toNat / 2 ^ 112 := by
@@ -65,13 +62,14 @@ theorem mask_eq_iff (r root : U256) :
   simp only [Nat.reducePow] at *
   omega
 
-/-- The padding word is zero exactly when the 14 low bytes of `P` and the 28 low bytes of `m1`
-are zero. -/
+/-- The padding word is zero exactly when the 14 low bytes of `P` and 28 of `m1` are zero. -/
 theorem pad_eq_iff (Pw m1 : U256) :
     bitwiseOr (bitwiseShl 144#256 Pw) (bitwiseShl 32#256 m1) = 0 ↔
       Pw.toNat % 2 ^ 112 = 0 ∧ m1.toNat % 2 ^ 224 = 0 := by
-  rw [← BitVec.toNat_inj, toNat_bitwiseOr, toNat_bitwiseShl (by decide),
-    toNat_bitwiseShl (by decide), show (0 : U256).toNat = 0 from rfl, Nat.or_eq_zero_iff]
+  rw [← BitVec.toNat_inj, toNat_bitwiseOr, toNat_bitwiseShl,
+    show (144#256 : U256).toNat = 144 from rfl,
+    toNat_bitwiseShl, show (32#256 : U256).toNat = 32 from rfl,
+    show (0 : U256).toNat = 0 from rfl, Nat.or_eq_zero_iff]
   have := Pw.isLt
   have := m1.isLt
   simp only [Nat.reducePow] at *

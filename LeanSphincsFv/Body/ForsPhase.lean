@@ -6,8 +6,7 @@ public import LeanSphincsFv.Body.ForsCalls
 /-!
 # The 16 FORS rounds of the body
 
-`tools/generate-fors-calls.py` writes this file from the bytecode, and checks it with
-`--check`.
+- `tools/generate-fors-calls.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section

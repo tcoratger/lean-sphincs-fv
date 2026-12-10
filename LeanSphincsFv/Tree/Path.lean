@@ -5,10 +5,8 @@ public import LeanSphincsFv.Tree.Climb
 /-!
 # The paths of the hypertree
 
-`path5` and `path18` climb from a value to the root of a tree of the hypertree, over the 5 or 18
-siblings of the path in the calldata.
-
-Both are the same code: a start, regular levels, a last level and a root.
+- A path climbs from a value over the 5 or 18 siblings in the calldata.
+- Both paths are the same code: a start, regular levels, a last level and a root.
 -/
 
 @[expose] public section
@@ -21,26 +19,6 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open leanSphincs
 
-/-! ## Reads in chunks -/
-
-/-- A read of `a + b` bytes, cut after `a`, then to `b`, is the read of `b` bytes from `a` on. -/
-theorem bufferRead_drop_take (data : ByteArray) (s a b n : Nat) (h : a + b ≤ n) :
-    ((bufferRead data s n).drop a).take b = bufferRead data (s + a) b := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = a + b + m := ⟨n - (a + b), by omega⟩
-  rw [bufferRead_add, bufferRead_add, List.append_assoc, List.drop_append_of_le_length
-    (by rw [bufferRead_length]), List.drop_eq_nil_of_le (by rw [bufferRead_length]),
-    List.nil_append, List.take_append_of_le_length (by rw [bufferRead_length]),
-    List.take_of_length_le (by rw [bufferRead_length])]
-
-/-- The `18 n` bytes from `q`, in chunks of 18, are the reads of 18 bytes from `q + 18 z`. -/
-theorem chunks_bufferRead (data : ByteArray) (q n : Nat) :
-    Spec.chunks (bufferRead data q (18 * n)) 18 =
-      (List.range n).map fun z => bufferRead data (q + 18 * z) 18 := by
-  rw [Spec.chunks, toChunks_mul 18 (by decide) n _ (by rw [bufferRead_length]; ring)]
-  refine List.map_congr_left fun z hz => ?_
-  rw [List.mem_range] at hz
-  rw [bufferRead_drop_take data q (z * 18) 18 (18 * n) (by nlinarith), Nat.mul_comm z]
-
 /-! ## The facts of a path -/
 
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
@@ -48,13 +26,13 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 
 /-- A path of `layer` and `tree` knows its address. -/
 theorem treeFacts_path {P : List UInt8} (hP : P.length = 18) {layer tree H : Nat} {base e : U256}
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
     (he : e.toNat < 2 ^ 32) (hH : H < 256) :
     TreeFacts ⟨(P.take 8).toArray⟩ (P.drop 8) base e layer tree Spec.TREE 0
       (Spec.treeNode P layer tree) e.toNat H where
   htail := by simp [hP]
   hbase := hbase
-  hnode z x _ _ := by rw [toList_mk, List.take_append_drop]; rfl
+  hnode z x _ _ := by dsimp only; rw [List.take_append_drop]; rfl
   hbit _ _ := rfl
   ht := he
   hH := hH
@@ -62,8 +40,8 @@ theorem treeFacts_path {P : List UInt8} (hP : P.length = 18) {layer tree H : Nat
 /-- The start of a tree writes the pair of the climb at height 1, from the value `V`. -/
 theorem pair_start {node : Nat → Nat → Spec.Bytes → Spec.Perm Spec.Bytes} {idx : Nat}
     {sib : Nat → Spec.Bytes} {t : U256} {V S : ByteArray} (hV : V.size = 18) (hS : S.size = 18)
-    (hs : S.toList = sib 0) (hb : bit t = decide (idx % 2 = 1)) :
-    Pair node V.toList idx sib 0 (levelLeft (bit t) V S) (levelRight (bit t) V S) := by
+    (hs : S.data.toList = sib 0) (hb : bit t = decide (idx % 2 = 1)) :
+    Pair node V.data.toList idx sib 0 (levelLeft (bit t) V S) (levelRight (bit t) V S) := by
   refine ⟨?_, ?_, ?_⟩
   · unfold levelLeft; cases bit t <;> simp [hV, hS]
   · unfold levelRight; cases bit t <;> simp [hV, hS]
@@ -86,15 +64,15 @@ theorem pathTree (hfork : .shapella ≤ fork) {m pc0 pcR : Nat} {pcs : Nat → N
     (hpcR : pcs m + (lastBytes (m + 1) (18 * (m + 1))).length = pcR)
     (hroot : CodeAt pcR (rootBytes (m + 2))) (hm1 : 1 ≤ m) (hm : m < 200)
     {P : List UInt8} (hPlen : P.length = 18) {layer tree : Nat} {h0 e p base ret : U256}
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
     (he : e.toNat < 2 ^ 32) (hp : p.toNat < 2 ^ 64) {F : List (Nat × ByteArray)}
     (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : pathGas m ≤ gas) :
     Hoare fork (Known CODE message pc0 (h0 :: e :: p :: base :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
-      (fun evm => ∃ r : U256, (wordBytes r).toList.take 18 =
-          run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).toList.take 18) e.toNat
+      (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
+          run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).data.toList.take 18) e.toNat
             (Spec.chunks (bufferRead message.data p.toNat (18 * (m + 2))) 18)) ∧
         Known CODE message ret.toNat (r :: rest) size ((0, ⟨(P.take 8).toArray⟩) :: F)
           (gas - pathGas m) state substate returnData evm) := by
@@ -102,8 +80,9 @@ theorem pathTree (hfork : .shapella ≤ fork) {m pc0 pcR : Nat} {pcs : Nat → N
   have hP8 : (⟨(P.take 8).toArray⟩ : ByteArray).size = 8 := by
     simp [ByteArray.size, hPlen]
   have hT := treeFacts_path hPlen hbase he (H := m + 2) (by omega)
-  have hV : (memoryReadBytes (wordBytes h0) 0 18).toList = (wordBytes h0).toList.take 18 :=
-    toList_memoryReadBytes_zero _ (by decide)
+  have hV : (memoryReadBytes (wordBytes h0) 0 18).data.toList =
+      (wordBytes h0).data.toList.take 18 := by
+    rw [toList_memoryReadBytes, List.drop_zero]
   -- The start writes the pair of the climb at height 1.
   refine Triple.seq (pathStart hstart (by omega) hP8 hF hsize (by omega)
     (by unfold PATH_START_GAS; omega)) ?_
@@ -113,7 +92,7 @@ theorem pathTree (hfork : .shapella ≤ fork) {m pc0 pcR : Nat} {pcs : Nat → N
     (V := memoryReadBytes (wordBytes h0) 0 18)
     (S := ⟨(bufferRead message.data p.toNat 18).toArray⟩)
     (size_memoryReadBytes (by rw [size_wordBytes]; omega)) (size_bufferRead _ _ _)
-    (by rw [toList_mk]; simp) (by simp [bit])
+    (by simp) (by simp [bit])
   rw [hV] at h0p
   -- The regular levels keep the pair of the climb.
   refine Triple.seq (levelsSem hfork hT (z0 := 0) (pcs := pcs) (os := fun j => 18 * (j + 1))
@@ -155,21 +134,20 @@ def PATH5_GAS : Nat := pathGas 3
 /-- The gas of `path18`, from its entry to the jump back. -/
 def PATH18_GAS : Nat := pathGas 16
 
-/-- `path5` at 0x228e climbs from the value `h0` at the leaf `e` of a tree of the layer `layer`
-over the 5 siblings at `p` in the calldata, and jumps back with the root.
+/-- **The 5-level path.** From 0x228e, it climbs from `h0` at leaf `e` over the 5 siblings at `p`.
 
-`base` holds the 10 bytes of `P` after the first 8, then the address of the tree. -/
+`base` holds `P[8..18]`, then the address of the tree. -/
 theorem path5 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 18)
     {layer tree : Nat} {h0 e p base ret : U256}
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
     (he : e.toNat < 2 ^ 32) (hp : p.toNat < 2 ^ 64) {F : List (Nat × ByteArray)}
     (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH5_GAS ≤ gas) :
     Hoare fork (Known CODE message 0x228e (h0 :: e :: p :: base :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
-      (fun evm => ∃ r : U256, (wordBytes r).toList.take 18 =
-          run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).toList.take 18) e.toNat
+      (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
+          run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).data.toList.take 18) e.toNat
             (Spec.chunks (bufferRead message.data p.toNat 90) 18)) ∧
         Known CODE message ret.toNat (r :: rest) size ((0, ⟨(P.take 8).toArray⟩) :: F)
           (gas - PATH5_GAS) state substate returnData evm) :=
@@ -178,21 +156,20 @@ theorem path5 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 
     (by decide) (by decide +kernel) (by decide) (by decide) hPlen hbase he hp hF hsize hrest hret
     hgas
 
-/-- `path18` at 0x23ec climbs from the value `h0` at the leaf `e` of a tree of the layer `layer`
-over the 18 siblings at `p` in the calldata, and jumps back with the root.
+/-- **The 18-level path.** From 0x23ec, it climbs from `h0` at leaf `e` over the 18 siblings at `p`.
 
-`base` holds the 10 bytes of `P` after the first 8, then the address of the tree. -/
+`base` holds `P[8..18]`, then the address of the tree. -/
 theorem path18 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 18)
     {layer tree : Nat} {h0 e p base ret : U256}
-    (hbase : (wordBytes base).toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
+    (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
     (he : e.toNat < 2 ^ 32) (hp : p.toNat < 2 ^ 64) {F : List (Nat × ByteArray)}
     (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH18_GAS ≤ gas) :
     Hoare fork (Known CODE message 0x23ec (h0 :: e :: p :: base :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
-      (fun evm => ∃ r : U256, (wordBytes r).toList.take 18 =
-          run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).toList.take 18) e.toNat
+      (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
+          run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).data.toList.take 18) e.toNat
             (Spec.chunks (bufferRead message.data p.toNat 324) 18)) ∧
         Known CODE message ret.toNat (r :: rest) size ((0, ⟨(P.take 8).toArray⟩) :: F)
           (gas - PATH18_GAS) state substate returnData evm) :=

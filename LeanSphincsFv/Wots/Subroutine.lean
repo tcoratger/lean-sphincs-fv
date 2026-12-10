@@ -5,9 +5,7 @@ public import LeanSphincsFv.Wots.Loop
 /-!
 # The one-time key subroutine, from its entry to its return
 
-From 0x19f2, with the message word `M`, the offset `p` of the signature, the address word `base`
-and the return address on the stack, the subroutine returns the flag of the digit sum and the hash
-of the public key.
+- From 0x19f2, the subroutine returns the flag of the digit sum and the hash of the public key.
 -/
 
 @[expose] public section

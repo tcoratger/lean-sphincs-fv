@@ -5,10 +5,8 @@ public import LeanSphincsFv.Tree.Level
 /-!
 # The last level and the root of a tree
 
-The last level of a tree pushes the offset of its sibling first, and hashes before it writes.
-
-The root hashes the two values of the last level under the address word of the top height, and
-jumps back with it.
+- The last level pushes the offset of its sibling first, and hashes before it writes.
+- The root hashes the last two values under the address of the top height, and jumps back.
 -/
 
 @[expose] public section
@@ -66,9 +64,9 @@ theorem lastHeadSeg (h : CodeAt pc lastHeadBytes) {o p q t base A : U256}
   have p0 : pushData CODE (pc + 0) 32 = K_WORD := by rw [hp 0 32 (by decide)]; decide
   have p33 : pushData CODE (pc + 33) 1 = 1 := by rw [hp 33 1 (by decide)]; decide
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p33, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p33, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   exact Triple.of_imp fun _ h => h
 
 /-- The address word written at 8, and the bit of the index. -/
@@ -93,17 +91,17 @@ theorem lastMidSeg {z : Nat} (h : CodeAt pc (lastMidBytes z)) (hz : z < 256)
     rw [hp 10 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
   have hF8 := keep_tree hF (s := 8) (l := 32)
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p10, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, hP, hF8, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p10, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, hP, hF8, List.getD_cons_succ, List.getD_cons_zero]
   simp only [Nat.zero_add, Nat.le_refl, decide_true, ↓reduceIte, List.cons_append,
     List.nil_append]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   exact Triple.of_imp fun _ h => h
 
 /-- The hash of the last level, written at its place, and the sibling copied at the other. -/
@@ -134,22 +132,22 @@ theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (
   have hF3 := keep_tree hF (s := 0x28) (l := 18)
   have hF4 := keep_tree hF (s := 0x3a) (l := 18)
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   refine Triple.seq (keccak256_known_read (start := 0) (length := 0x4c) (hl 4 (by decide))
     (by simpa using hg 4 (by decide) (hl 4 (by decide)))
     (readFacts_level hP (size_wordBytes _) hX hY) (by evm_mem <;> omega)) ?_
   rw [show gas - 8 - keccak256Cost 0x4c = gas - 56 by evm_mem <;> omega,
     show pc + 4 + 1 = pc + 5 from rfl]
   cases b <;> simp only [place, Bool.false_eq_true, ↓reduceIte, levelLeft, levelRight]
-  · tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, p9, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p9, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     refine Triple.of_imp fun _ hk => hk.mono fun f hf => ?_
     simp only [keep, List.flatMap_cons, outside, Apart, hF1, hF4, size_wordBytes, hX, hY, hP,
       size_memoryReadBytes, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT,
@@ -161,13 +159,13 @@ theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (
     · exact Or.inl rfl
     · simp
     · simp [hf]
-  · tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, p9, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-    tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, p9, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+    sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     refine Triple.of_imp fun _ hk => ?_
     simp only [keep, List.flatMap_cons, outside, Apart, hF2, hF3, size_wordBytes, hX, hY, hP,
       Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, decide_true, decide_false,
@@ -240,11 +238,7 @@ theorem lastStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (lastBy
 /-- The gas of the root, to the jump back. -/
 def ROOT_GAS : Nat := 82
 
-/-- OR is symmetric. -/
-theorem bitwiseOr_comm (a b : U256) : bitwiseOr a b = bitwiseOr b a := BitVec.or_comm a b
-
-/-- The root of height `Z`: the hash of the two values under the address word of height `Z`,
-pushed on the stack under the return address, to which the code jumps. -/
+/-- The root of height `Z` hashes the two values under its address word, and jumps back. -/
 theorem rootStep (hfork : .shapella ≤ fork) {Z : Nat} (h : CodeAt pc (rootBytes Z))
     (hZ : Z < 256) {t base ret : U256} {P8 X Y : ByteArray} {F : List (Nat × ByteArray)}
     (hP : P8.size = 8) (hX : X.size = 18) (hY : Y.size = 18) (hF : ∀ f ∈ F, Apart 8 0x52 f = true)
@@ -270,23 +264,24 @@ theorem rootStep (hfork : .shapella ≤ fork) {Z : Nat} (h : CodeAt pc (rootByte
     rw [hp 8 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
   have hF8 := keep_tree hF (s := 8) (l := 32)
   rw [show pc = pc + 0 from rfl]
-  tr_stepK [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  rw [bitwiseShr_ofNat hZ, bitwiseOr_comm (t >>> Z) base]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, p5, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, hP, hF8, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  rw [bitwiseShr_eq, show (BitVec.ofNat 256 Z).toNat = Z from Nat.mod_eq_of_lt (by omega),
+    show bitwiseOr (t >>> Z) base = bitwiseOr base (t >>> Z) from BitVec.or_comm _ _]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p5, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, hP, hF8, List.getD_cons_succ, List.getD_cons_zero]
   try simp only [Nat.zero_add, Nat.le_refl, decide_true, ↓reduceIte, List.cons_append,
     List.nil_append]
-  tr_stepK [hl, hg, p8, List.getD_cons_succ, List.getD_cons_zero]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, p8, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   refine Triple.seq (keccak256_known_read (start := 0) (length := 0x4c) (hl 11 (by decide))
     (by simpa using hg 11 (by decide) (hl 11 (by decide)))
     (readFacts_level hP (size_wordBytes _) hX hY) (by evm_mem <;> omega)) ?_
   rw [show pc + 11 + 1 = pc + 12 from rfl,
     show gas - 23 - keccak256Cost 0x4c = gas - 71 by evm_mem <;> omega]
-  tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
+  sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   refine Triple.seq (Known.of_at fun _ => jump (hl 13 (by decide))
     (by simpa using hg 13 (by decide) (hl 13 (by decide))) (by omega) hret) ?_
   refine Triple.of_imp fun _ hk => ?_

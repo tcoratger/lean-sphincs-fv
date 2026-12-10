@@ -6,10 +6,8 @@ public import LeanSphincsFv.Wots.Main
 /-!
 # Frames of the body
 
-The body runs over frames whose memory may still grow, up to the top of the one-time key
-subroutine.
-
-A FORS round calls `fors`, stores the root it returns after the roots before it, and runs on.
+- The body runs over frames whose memory may grow, up to the top of the one-time key subroutine.
+- A FORS round climbs a tree, stores its root after the others, and runs on.
 -/
 
 @[expose] public section
@@ -41,27 +39,6 @@ theorem P8_eq (Pw : U256) : (⟨((PL Pw).take 8).toArray⟩ : ByteArray) = P8 Pw
   rw [P8, toList_memoryReadBytes]
   simp [PL, List.take_take]
 
-/-! ## Lifting rules with a named result -/
-
-variable {code : ByteArray} {pc pc' : Nat} {stack stack' : List U256} {lo top budget : Nat}
-  {facts facts' : List (Nat × ByteArray)}
-
-/-- A rule over known frames of every size from `lo` that keeps the size, pays `cost` and names a
-word on top of the stack, pays `cost` from the budget. -/
-theorem Grown.liftEx {cost : Nat} {Q : U256 → Prop}
-    (h : ∀ size gas, lo ≤ size → cost ≤ gas →
-      Hoare fork (Known code message pc stack size facts gas state substate returnData)
-        (fun evm => ∃ r, Q r ∧ Known code message pc' (r :: stack') size facts' (gas - cost)
-          state substate returnData evm))
-    (hc : cost ≤ budget) :
-    Hoare fork (Grown code message pc stack lo top facts budget state substate returnData)
-      (fun evm => ∃ r, Q r ∧ Grown code message pc' (r :: stack') lo top facts' (budget - cost)
-        state substate returnData evm) := by
-  rintro evm ⟨size, gas, hlo, hb, hk⟩
-  have := EthLib.Execution.Evm.memoryGasCost_mono (Nat.le_max_left size top)
-  obtain ⟨after, hr, r, hq, ha⟩ := h size gas hlo (by omega) evm hk
-  exact ⟨after, hr, r, hq, size, gas - cost, hlo, by omega, ha⟩
-
 /-! ## The FORS rounds -/
 
 /-- The root of the FORS tree `c` that `fors` climbs to from an opening of 198 bytes. -/
@@ -90,17 +67,15 @@ theorem size_rootsBytes : ∀ rs : List U256, (rootsBytes rs).size = 18 * rs.len
     simp only [List.length_append, List.length_singleton]
     ring
 
-/-- The facts of the FORS rounds: `P[0..8]` at 0 and at 0x60, the address word at 0x68, and the
-roots so far from 0x88. -/
+/-- The facts of the FORS rounds: `P[0..8]` at 0 and 0x60, the address at 0x68, roots at 0x88. -/
 abbrev forsFacts (Pw W : U256) (rs : List U256) : List (Nat × ByteArray) :=
   [(0, P8 Pw), (0, P8 Pw), (0x60, P8 Pw), (0x68, wordBytes W), (0x88, rootsBytes rs)]
 
-/-- One FORS round: `fors` climbs to the root of tree `c`, the code stores it after the roots
-before it, and runs on to `pcN`. -/
+/-- One FORS round: the code climbs tree `c`, stores its root after the others, and runs on. -/
 theorem forsRound (hfork : .shapella ≤ fork) {Pw W F t pp : U256} {S SN : List U256}
     {rs : List U256} {pcRet pcStore pcN G budget tree leaf c s : Nat}
     (hc : c < 16) (hs : s < 2 ^ 10) (ht : t.toNat = c * 2 ^ 10 + s)
-    (hbase : (wordBytes F).toList = (PL Pw).drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
+    (hbase : (wordBytes F).data.toList = (PL Pw).drop 8 ++ Spec.adrs 0 tree Spec.FORS_TREE leaf 0 0)
     (hpp : pp.toNat < 2 ^ 64) (hS : S.length ≤ 790) (hpcRet : pcRet < 2 ^ 16)
     (hretd : isValidJumpDest (validJumpDestinations CODE) pcRet = true)
     (hret : ∀ size gas facts r, 4 ≤ gas →
@@ -114,7 +89,7 @@ theorem forsRound (hfork : .shapella ≤ fork) {Pw W F t pp : U256} {S SN : List
     (hlen : rs.length < 16) (hgas : FORS_GAS + 4 + 3 + G ≤ budget) :
     Hoare fork (Grown CODE message 0xaa (t :: F :: pp :: BitVec.ofNat 256 pcRet :: S) 0xa0
         WOTS_TOP (forsFacts Pw W rs) budget state substate returnData)
-      (fun evm => ∃ r, (wordBytes r).toList.take 18 =
+      (fun evm => ∃ r, (wordBytes r).data.toList.take 18 =
           forsRoot Pw tree leaf c s (bufferRead message.data pp.toNat 198) ∧
         Grown CODE message pcN SN 0xa0 WOTS_TOP (forsFacts Pw W (rs ++ [r]))
           (budget - (FORS_GAS + 4 + 3 + G)) state substate returnData evm) := by
@@ -124,7 +99,7 @@ theorem forsRound (hfork : .shapella ≤ fork) {Pw W F t pp : U256} {S SN : List
   -- `fors` climbs to the root.
   refine Triple.seq (Grown.liftEx (cost := FORS_GAS) (stack' := S) (pc' := pcRet)
     (facts' := forsFacts Pw W rs)
-    (Q := fun r => (wordBytes r).toList.take 18 =
+    (Q := fun r => (wordBytes r).data.toList.take 18 =
       forsRoot Pw tree leaf c s (bufferRead message.data pp.toNat 198))
     (fun size gas hlo hg => ?_) (by omega)) ?_
   · have h := fors (message := message) (state := state) (substate := substate)

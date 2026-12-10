@@ -1,35 +1,24 @@
 #!/usr/bin/env python3
-"""Write the lemmas of the rounds of the one-time key subroutine from the bytecode in Code.lean.
-
-Round `i`, for `i` from 1 to 35, stores the end of chain `i - 1`, writes the index `i` at 0x23 and
-runs chain `i`.
-"""
+"""Write the lemmas of the rounds of the one-time key subroutine from the bytecode in Code.lean."""
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
+from bytecode import read_code
+
 ROOT = Path(__file__).resolve().parents[1]
-CODE = ROOT / "LeanSphincsFv/Code.lean"
 OUT = ROOT / "LeanSphincsFv/Wots"
 
 # The return point of chain 0 and the address of the chain subroutine.
 FIRST_RETURN = 0x1AAE
 CHAIN = 0x376
+# Round `i` stores the end of chain `i - 1`, writes the index `i` at 0x23 and runs chain `i`.
 ROUNDS = 35
 # Rounds per file of lemmas.
 SPLIT = 18
 
 GAS = {0x5B: 1, 0x52: 3, 0x01: 3, 0x35: 3, 0x1B: 3, 0x56: 8}
-
-
-def read_code() -> bytes:
-    """The bytes of the code, from the number and the size in Code.lean."""
-    text = CODE.read_text()
-    size = int(re.search(r"def CODE_SIZE : Nat := (\d+)", text).group(1))
-    number = int(re.search(r"def CODE_NUMBER : Nat :=\s*0x([0-9a-f]+)", text).group(1), 16)
-    return number.to_bytes(size, "big")
 
 
 def ops(code: bytes, pc: int):
@@ -84,7 +73,7 @@ public import LeanSphincsFv.Wots.{imports}
 /-!
 # {title}
 
-`tools/generate-wots.py` writes this file from the bytecode, and checks it with `--check`.
+- `tools/generate-wots.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section
@@ -211,8 +200,7 @@ def render_all(rs: list[dict]) -> str:
         f"def ROUND_GASES : List Nat :=\n  [0,\n{wrap(gases)}]\n\n"
         "/-- The gas of round `i` but its chain. -/\n"
         "def roundGas (i : Nat) : Nat := ROUND_GASES.getD i 0\n\n"
-        "/-- Round `i`, for `i` from 1 to 34: the end of chain `i - 1` is stored, then chain `i`\n"
-        "runs. -/\n"
+        "/-- Round `i`, from 1 to 34, stores the end of chain `i - 1`, then runs chain `i`. -/\n"
         "theorem wots_round (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : List U256}\n"
         "    {data Q P8 W : ByteArray} {budget : Nat} {i : Nat} (h1 : 1 ≤ i) (h34 : i ≤ 34)\n"
         "    (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)\n"

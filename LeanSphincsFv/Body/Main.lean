@@ -7,8 +7,7 @@ public import LeanSphincsFv.Body.Layers
 /-!
 # The body of the verifier
 
-From 0x28db, with the four words and the position and length of `sig` on the stack, the code
-returns the word 1 exactly when the verifier accepts the arguments, and the word 0 otherwise.
+- From 0x28db, the code returns 1 when the verifier accepts the arguments, and 0 otherwise.
 -/
 
 @[expose] public section
@@ -66,8 +65,7 @@ theorem preimage_toList (data : ByteArray) (p Pw root m0 m1 : U256) :
   rw [← frame_bytes, toList_memoryReadBytes, List.drop_zero]
   simp only [PL, List.append_assoc]
 
-/-- The gas of the body, from 0x28db: the length check, the digest, the addresses, the FORS
-phase, the hash of the roots and the three layers. -/
+/-- The gas of the body from 0x28db: the start, the FORS phase, the roots and the three layers. -/
 def BODY_GAS : Nat :=
   35 + 133 + 92 + 47 + GROWTH_GAS + FORS_PHASE_GAS + 125 +
     (WOTS_GAS + BOT_GAS + WOTS_GAS + MID_GAS + WOTS_GAS + TOP_GAS)
@@ -81,8 +79,9 @@ theorem accepts_of_length {c : Call} (h : c.sig.length ≠ 5646) : accepts c = f
     exact run_pure _
   simp [accepts, hv]
 
-/-- **The body.** From 0x28db, the code returns the word 1 when the verifier accepts the
-arguments, and the word 0 otherwise. -/
+/-- **The body.** From 0x28db, the code returns 1 when the verifier accepts, and 0 otherwise.
+
+The state it ends with reads as the start state, and it keeps the substate. -/
 theorem body (hfork : .shapella ≤ fork) {Pw root m0 m1 p len : U256}
     (hpl : p.toNat + len.toNat < 2 ^ 64) (hgas : BODY_GAS ≤ gas) :
     Spec fork (Known CODE message 0x28db [Pw, root, m0, m1, p, len] 96 FREE gas state substate
@@ -106,19 +105,23 @@ theorem body (hfork : .shapella ≤ fork) {Pw root m0 m1 p len : U256}
     rw [← h]; rfl
   rw [hlen]
   have hp : p.toNat + 5646 < 2 ^ 64 := by omega
+  -- Phase: the length check, the digest and the address words.
   refine Spec.seq (lenOk hl (by omega)) ?_
   refine Spec.seq (digest hfork (by omega)) ?_
   refine Spec.seq (setupA hfork (by omega)) ?_
+  -- Phase: the 16 FORS trees, whose roots are stored from 0x88.
   refine Spec.seq (forsCall_0 hfork (by omega)) ?_
   refine Spec.seq (toForsAt (p := p) (by omega)) ?_
   refine Spec.seq (forsPhase hfork hp (by unfold GROWTH_GAS at hgas ⊢; omega)) ?_
   refine Triple.exists_pre fun rs => Triple.pure_pre fun hrs => Triple.pure_pre fun hok => ?_
+  -- Phase: the hash of the roots, then the three layers.
   refine Spec.seq (Grown.lift (cost := 125) (fun size gas _ hg => hashRoots hrs hg)
     (by unfold GROWTH_GAS at hgas ⊢; omega)) ?_
   refine (layer0 hfork hp (by simp) (by simp)
     (by unfold GROWTH_GAS at hgas ⊢; omega)).consequence (fun _ h => h) ?_
   intro evm ⟨ha, hs⟩
   refine ⟨?_, hs⟩
+  -- Why: the word of the layers is the verdict of the scheme on the FORS key that the code hashed.
   rw [accepts_word (by rw [wordBytes_keccak, preimage_toList]) (forsKey hrs hok)]
   exact ha
 

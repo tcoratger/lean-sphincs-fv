@@ -7,10 +7,8 @@ public import EthLib.Execution.Proofs.Blocks.SystemCall.Contract
 /-!
 # The dispatcher
 
-The code sets the free memory pointer, checks the selector, the value and the calldata of
-`verify`, and jumps to the body with the four words and the bytes of `sig` on the stack.
-
-Every failed check reverts with no output.
+- The code checks the selector, the value and the calldata, then jumps to the body.
+- Every failed check reverts with no output.
 -/
 
 @[expose] public section
@@ -220,10 +218,9 @@ theorem seg9 (hgas : 20 ≤ gas) :
   iterate 5 sp_stepK
   exact Triple.of_imp fun _ h => h
 
-/-- The gas of the dispatcher, from the first byte to the jump to the body.
-
-Each summand is the gas of one proved segment, in the order the code runs them. -/
+/-- The gas of the dispatcher, from the first byte to the jump to the body. -/
 def DISPATCH_GAS : Nat :=
+  -- Each summand is the gas of one proved segment, in the order the code runs them.
   32 + 11 + 20 + 11 + 5 + 10 + 17 + 10 + 42 + 10 + 20 + 10 + 27 + 10 + 23 + 10 + 20
 
 /-- The offset of `sig` in the calldata, as `decode` reads it. -/
@@ -235,10 +232,13 @@ theorem toNat_LEN (ho : (OFF message).toNat < 2 ^ 64) :
     (LEN message).toNat = leanSphincs.Spec.toNat (word message.data (4 + (OFF message).toNat)) := by
   rw [LEN, toNat_loadWord, toNat_add4 ho]
 
-/-- **The dispatcher.** A call whose calldata decodes and that carries no value reaches the body
-with the words of `P`, `root`, `m0`, `m1`, the position and the length of `sig`.
+/-- **The dispatcher.** A call that decodes and carries no value reaches the body.
 
-Any other call reverts with no output, which is the answer `ans` of such a call. -/
+The stack then holds the four words, the position and the length of `sig`.
+
+Any other call reverts with no output, which is its answer `ans`.
+
+The state it ends with reads as the start state, and it keeps the substate. -/
 theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
     {ans : Option U256} (hnone : decode message.data = none ∨ message.value ≠ 0 → ans = none)
     (hgas : DISPATCH_GAS ≤ gas)
@@ -256,25 +256,32 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
     Spec fork (Known CODE message 0 [] 0 [] gas state substate returnData)
       (fun evm => Answer state ans evm ∧ evm.substate = substate) := by
   unfold DISPATCH_GAS at hgas hbody
+  -- Phase: the free memory pointer, then the checks of the decoder in the order of the code.
+  --
+  -- A failed check reverts with no output.
   refine Spec.seq (seg1 (by omega)) ?_
+  -- Check 1: the calldata holds a selector.
   by_cases h1 : 4 ≤ message.data.size
   swap
   · rw [hnone (Or.inl (by rw [decode, ite_eq_right (fun h => h1 h.1)]))]
     exact fall1 hfork (by by_contra h; exact h1 ((check1 hn).mp h)) (by omega)
   refine Spec.seq (jump1 ((check1 hn).mpr h1) (by omega)) ?_
   refine Spec.seq (seg2 hfork (by omega)) ?_
+  -- Check 2: the selector is that of the verifier.
   by_cases h2 : leanSphincs.Spec.toNat (bufferRead message.data 0 4) = SELECTOR
   swap
   · rw [hnone (Or.inl (by rw [decode, ite_eq_right (fun h => h2 h.2.1)]))]
     exact fall2 hfork (by by_contra h; exact h2 (check2.mp h)) (by omega)
   refine Spec.seq (jump2 (check2.mpr h2) (by omega)) ?_
   refine Spec.seq (seg3 (by omega)) ?_
+  -- Check 3: the call carries no value.
   by_cases h3 : message.value = 0
   swap
   · rw [hnone (Or.inr h3)]
     exact fails hfork (Or.inl rfl) h3 (by simp) (by omega)
   refine Spec.seq (passes (Or.inl rfl) h3 (by omega)) ?_
   refine Spec.seq (seg4 (by omega)) ?_
+  -- Check 4: the head of five words follows the selector.
   by_cases h4 : 4 + 5 * 32 ≤ message.data.size
   swap
   · rw [hnone (Or.inl (by rw [decode, ite_eq_right (fun h => h4 h.2.2)]))]
@@ -285,6 +292,7 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
       4 + 5 * 32 ≤ message.data.size := ⟨h1, h2, h4⟩
   refine Spec.seq (passes (Or.inr (Or.inl rfl)) ((check4 hn h1).mpr h4) (by omega)) ?_
   refine Spec.seq (seg5 (by omega)) ?_
+  -- Check 5: the offset of the signature is below `2 ^ 64`.
   by_cases h5 : (OFF message).toNat < 2 ^ 64
   swap
   · rw [hnone (Or.inl (by
@@ -295,6 +303,7 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
       (by omega)
   refine Spec.seq (passes (Or.inr (Or.inr (Or.inl rfl))) ((check_le _).mpr h5) (by omega)) ?_
   refine Spec.seq (seg6 (by omega)) ?_
+  -- Check 6: the length word of the signature lies inside the calldata.
   by_cases h6 : (OFF message).toNat + 35 < message.data.size
   swap
   · rw [hnone (Or.inl (by
@@ -309,6 +318,7 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
   refine Spec.seq (passes (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) ((check6 hn h5).mpr h6)
     (by omega)) ?_
   refine Spec.seq (seg7 (by omega)) ?_
+  -- Check 7: the length is below `2 ^ 64`.
   by_cases h7 : (LEN message).toNat < 2 ^ 64
   swap
   · rw [hnone (Or.inl (by
@@ -321,6 +331,7 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
   refine Spec.seq (passes (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
     ((check_le _).mpr h7) (by omega)) ?_
   refine Spec.seq (seg8 (by omega)) ?_
+  -- Check 8: the signature ends at or before the end of the calldata.
   by_cases h8 : (OFF message).toNat + (LEN message).toNat + 36 ≤ message.data.size
   swap
   · rw [hnone (Or.inl (by

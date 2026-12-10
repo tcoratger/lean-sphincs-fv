@@ -1,14 +1,13 @@
 module
 
 public import LeanSphincsFv.Body.Digest
+public import LeanSphincsFv.Wots.Entry
 
 /-!
 # The address words of the body
 
-After the digest, the code writes `P` at 0 and at 0x60, the address of the FORS roots at 0x68,
-and calls `fors` for the first tree.
-
-The words of the addresses are ORs of masked parts of `P` and of the digest.
+- The code writes `P` at 0 and at 0x60, and the address of the FORS roots at 0x68.
+- Each address word is an OR of masked parts of `P` and of the digest.
 -/
 
 @[expose] public section

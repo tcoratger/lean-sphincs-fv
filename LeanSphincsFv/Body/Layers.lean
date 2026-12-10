@@ -5,12 +5,9 @@ public import LeanSphincsFv.Body.Roots
 /-!
 # The layers of the hypertree in the body
 
-After each call of the one-time key subroutine, the code returns the word 0 when the flag is 0.
-
-Otherwise it calls the path of the layer with the address of its tree, then the subroutine of the
-next layer with the address of its leaf.
-
-After the path of the top layer, it compares the root with the key and checks the padding.
+- After each one-time key, the code returns 0 when the flag is 0.
+- Otherwise it climbs the tree of the layer, then runs the one-time key of the next layer.
+- After the top layer, it compares the root with the key and checks the padding.
 -/
 
 @[expose] public section

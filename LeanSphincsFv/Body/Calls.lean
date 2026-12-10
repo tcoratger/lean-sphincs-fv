@@ -5,9 +5,7 @@ public import LeanSphincsFv.Body.Fors
 /-!
 # The subroutine calls of the layers, over frames whose memory may grow
 
-The one-time key subroutine and the paths run over known frames.
-
-The body calls them from frames whose memory may grow, and keeps `P[0..8]` at 0 and at 0x60.
+- The body keeps `P[0..8]` at 0 and at 0x60 across each call.
 -/
 
 @[expose] public section
@@ -26,8 +24,7 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 /-- The facts that the calls of the layers keep: `P[0..8]` at 0 and at 0x60. -/
 abbrev layerFacts (Pw : U256) : List (Nat × ByteArray) := [(0, P8 Pw), (0x60, P8 Pw)]
 
-/-- The one-time key subroutine, from a frame whose memory may grow, back to a frame that knows
-`P[0..8]` at 0 and at 0x60. -/
+/-- The one-time key subroutine from a frame whose memory may grow, keeping `P[0..8]`. -/
 theorem wotsG (hfork : .shapella ≤ fork) {M pp base ret Pw : U256} {rest : List U256}
     {facts : List (Nat × ByteArray)} {budget : Nat} (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts) (hrest : rest.length ≤ 990)
@@ -67,14 +64,14 @@ theorem wotsG (hfork : .shapella ≤ fork) {M pp base ret Pw : U256} {rest : Lis
 /-- `path5`, from a frame whose memory may grow. -/
 theorem path5G (hfork : .shapella ≤ fork) {h0 e pp base ret Pw : U256} {rest : List U256}
     {layer tree budget : Nat}
-    (hbase : (wordBytes base).toList = (PL Pw).drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
+    (hbase : (wordBytes base).data.toList = (PL Pw).drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
     (he : e.toNat < 2 ^ 32) (hpp : pp.toNat < 2 ^ 64) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH5_GAS ≤ budget) :
     Hoare fork (Grown CODE message 0x228e (h0 :: e :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP
         (layerFacts Pw) budget state substate returnData)
-      (fun evm => ∃ r, (wordBytes r).toList.take 18 =
-          run (Spec.climb (Spec.treeNode (PL Pw) layer tree) ((wordBytes h0).toList.take 18)
+      (fun evm => ∃ r, (wordBytes r).data.toList.take 18 =
+          run (Spec.climb (Spec.treeNode (PL Pw) layer tree) ((wordBytes h0).data.toList.take 18)
             e.toNat (Spec.chunks (bufferRead message.data pp.toNat 90) 18)) ∧
         Grown CODE message ret.toNat (r :: rest) 0xa0 WOTS_TOP (layerFacts Pw)
           (budget - PATH5_GAS) state substate returnData evm) := by
@@ -89,14 +86,14 @@ theorem path5G (hfork : .shapella ≤ fork) {h0 e pp base ret Pw : U256} {rest :
 /-- `path18`, from a frame whose memory may grow. -/
 theorem path18G (hfork : .shapella ≤ fork) {h0 e pp base ret Pw : U256} {rest : List U256}
     {layer tree budget : Nat}
-    (hbase : (wordBytes base).toList = (PL Pw).drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
+    (hbase : (wordBytes base).data.toList = (PL Pw).drop 8 ++ Spec.adrs layer tree Spec.TREE 0 0 0)
     (he : e.toNat < 2 ^ 32) (hpp : pp.toNat < 2 ^ 64) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH18_GAS ≤ budget) :
     Hoare fork (Grown CODE message 0x23ec (h0 :: e :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP
         (layerFacts Pw) budget state substate returnData)
-      (fun evm => ∃ r, (wordBytes r).toList.take 18 =
-          run (Spec.climb (Spec.treeNode (PL Pw) layer tree) ((wordBytes h0).toList.take 18)
+      (fun evm => ∃ r, (wordBytes r).data.toList.take 18 =
+          run (Spec.climb (Spec.treeNode (PL Pw) layer tree) ((wordBytes h0).data.toList.take 18)
             e.toNat (Spec.chunks (bufferRead message.data pp.toNat 324) 18)) ∧
         Grown CODE message ret.toNat (r :: rest) 0xa0 WOTS_TOP (layerFacts Pw)
           (budget - PATH18_GAS) state substate returnData evm) := by

@@ -1,19 +1,15 @@
 module
 
-public import LeanSphincsFv.Wots.Body
+public import LeanSphincsFv.Wots.Subroutine
 public import LeanSphincsFv.Wots.Flag
 public import LeanSphincsFv.Wots.Words
-public import LeanSphincsFv.Wots.Lists
+public import LeanSphincsFv.Lists
 
 /-!
 # The one-time key subroutine answers the scheme's public key from a signature
 
-From its entry, the subroutine returns a flag and a word.
-
-The flag is nonzero exactly when the digits of the message sum to the target of the scheme.
-
-The word then holds the public key that the scheme computes from the signature, and otherwise the
-scheme computes none.
+- The flag is nonzero exactly when the digits of the message sum to the target of the scheme.
+- The word then holds the public key that the scheme computes from the signature.
 -/
 
 @[expose] public section
@@ -54,7 +50,7 @@ theorem run_digits {dg : U256} {M counter : List UInt8}
       run (Spec.keccak256 (P ++ Spec.adrs layer tree Spec.ENCODING leaf ++ M ++ counter))) :
     run (Spec.digits P layer tree leaf M counter) =
       (List.range 36).map fun i => dg.toNat / 2 ^ (256 - 4 * (i + 1)) % 16 := by
-  rw [Spec.digits, run_bind, run_map, ← h, toNat_wordBytes, run_pure]
+  rw [Spec.digits, run_bind, run_map, ← h, specToNat_eq_ofBE, ofBE_wordBytes, run_pure]
   rfl
 
 /-- The first 4 bytes of the index word of chain `i`: `i`, then zeros. -/
@@ -68,8 +64,7 @@ theorem take_be_indexWord_four {i : Nat} (hi : i < 256) :
   refine ⟨?_, ?_, ?_⟩ <;>
     (rw [Nat.mul_div_assoc _ (by norm_num)]; apply UInt8.toNat_inj.mp; norm_num [Nat.mul_mod_left])
 
-/-- The 39 bytes before the step index of chain `i`: `P`, then the first 21 bytes of the address
-of the chain. -/
+/-- The 39 bytes before the step index of chain `i`: `P`, then 21 bytes of its address. -/
 theorem chainA_toList (hP : P.length = 18)
     (hP8 : (wordBytes Pw).data.toList.take 8 = P.take 8)
     (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree 0 leaf)
@@ -151,8 +146,7 @@ theorem okWord_wots (hP : P.length = 18)
     okWord_ne_zero]
   rfl
 
-/-- **The public key**: the scheme's public key from the signature is the high 18 bytes of the
-word of the subroutine under its flag, and none without it. -/
+/-- **The public key** from the signature is the subroutine's word under its flag, else none. -/
 theorem wotsPkFromSig_wots (hP : P.length = 18)
     (hP8 : (wordBytes Pw).data.toList.take 8 = P.take 8)
     (hbase : (wordBytes base).data.toList = P.drop 8 ++ Spec.adrs layer tree 0 leaf)
@@ -242,14 +236,11 @@ theorem wotsGas_le (dg : U256) : wotsGas dg ≤ WOTS_BODY_GAS := by
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- **The one-time key subroutine.**
+/-- **The one-time key subroutine.** From 0x19f2, it returns the flag and the word of the key.
 
-From 0x19f2, with `M`, `p`, `base` and the return address on the stack, and the first 8 bytes of
-`P` at 0 and at 0x60, the frame reaches the return address with the flag and the word of the key
-on the stack.
+Memory may grow up to 0x320.
 
-Memory may grow up to 0x320; the frame keeps `P` at 0 and at 0x60, and at least `k` gas once
-memory has grown. -/
+The frame keeps `P[0..8]` at 0 and at 0x60, and at least `k` gas once memory has grown. -/
 theorem wots (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : List U256}
     {Pw : U256} {size gas k : Nat} (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 990)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)

@@ -6,12 +6,9 @@ public import LeanSphincsFv.Wots.ChainSpec
 /-!
 # The chain subroutine
 
-From 0x376, with the digit word `d`, the value `v` and the return address on the stack, the code
-runs the chain of the scheme from the digit of `d` to 15, and returns its end.
-
-Memory from 0 holds `P`, then the first 21 bytes of the address of the chain.
-
-The other facts lie apart from 0x27 to 0x48, which the subroutine writes, and stay.
+- From 0x376, the code runs the chain from the digit of `d` to 15, and returns its end.
+- Memory from 0 holds `P`, then the first 21 bytes of the address of the chain.
+- The other facts lie apart from 0x27 to 0x48, which the subroutine writes.
 -/
 
 @[expose] public section
@@ -24,8 +21,7 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open leanSphincs
 
-/-- The word that the chain subroutine returns, from the 39 bytes `A`, the digit word and the
-value. -/
+/-- The word that the chain subroutine returns, from the 39 bytes `A`, the digits and the value. -/
 def chainWord (A : ByteArray) (d v : U256) : U256 :=
   ladder A (digit d) (15 - digit d) v
 
@@ -36,19 +32,12 @@ theorem chainWord_bytes {A : ByteArray} {P : List UInt8} {layer tree leaf i : Na
       run (Spec.chain P layer tree leaf i ((wordBytes v).data.toList.take 18) (digit d) 15) :=
   ladder_chain hA (by have := d.isLt; unfold digit; omega) v
 
-/-- The digit of a word is below 16. -/
-theorem digit_lt (d : U256) : digit d < 16 := by
-  have := d.isLt
-  unfold digit
-  omega
-
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- **The chain subroutine.**
+/-- **The chain subroutine.** It returns the end of the chain from `v` at the digit of `d`.
 
-It returns the end of the chain of the digit of `d` from the value `v`, and pays the gas of that
-digit, at most `CHAIN_GAS`. -/
+It pays the gas of that digit, at most the gas bound of a chain. -/
 theorem chain (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256} {size : Nat}
     {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
     -- Memory from 0: 39 bytes.

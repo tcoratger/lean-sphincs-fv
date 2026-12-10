@@ -6,10 +6,8 @@ import EthLib.Base.Proofs.Bytes
 /-!
 # The sponge of EthLib is the sponge of lean-sphincs
 
-Both absorb 136-byte blocks lane by lane, little-endian, pad with `0x01`, zeros and `0x80`,
-and squeeze lanes 0 to 3.
-
-So, over Keccak-f[1600], the two Keccak-256 give the same bytes on every message.
+- Both absorb 136-byte blocks lane by lane, and pad with `0x01`, zeros and `0x80`.
+- Both squeeze lanes 0 to 3, so the two Keccak-256 agree over Keccak-f[1600].
 -/
 
 @[expose] public section
@@ -75,9 +73,8 @@ theorem absorbBlocks_one (read : Nat → UInt64) (S : State) :
       keccakF (Internal.absorbBlock RATE_256 S read 0) :=
   rfl
 
-/-- EthLib's absorbing of a padded message is lean-sphincs', block by block.
-
-The message has `n` whole blocks, and the last block holds its rest and the padding. -/
+/-- EthLib's absorbing of a padded message is lean-sphincs', block by block. -/
+-- The message has `n` whole blocks, and the last block holds its rest and the padding.
 theorem absorb_toVec (n : Nat) : ∀ (data : List UInt8) (S : State), data.length / 136 = n →
     toVec (Id.run (Internal.absorbBlocks (fun S => pure (keccakF S)) RATE_256
       (Internal.laneAt (pad RATE_256 ⟨data.toArray⟩)) (n + 1) 0 S)) =

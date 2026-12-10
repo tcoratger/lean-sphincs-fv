@@ -7,8 +7,8 @@ public import LeanSphincsFv.Body.Setup
 /-!
 # The FORS key
 
-After the 16 roots, the code hashes `P[0..8]`, the address word of the FORS roots and the roots,
-from 0x60, and calls the one-time key subroutine of the bottom layer with the hash.
+- The code hashes `P[0..8]`, the address of the FORS roots and the 16 roots, from 0x60.
+- It then runs the one-time key of the bottom layer on that hash.
 -/
 
 @[expose] public section

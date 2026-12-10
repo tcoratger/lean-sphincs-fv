@@ -5,8 +5,8 @@ public import LeanSphincsFv.Wots.Rounds
 /-!
 # The rounds one after the other, and the hash of the chain ends
 
-After chain 0, the rounds 1 to 35 run each chain in turn, and the subroutine then hashes `P`, the
-address of the public key and the 36 chain ends.
+- After chain 0, the rounds 1 to 35 run each chain in turn.
+- The subroutine then hashes `P`, the address of the public key and the 36 chain ends.
 -/
 
 @[expose] public section
@@ -60,11 +60,7 @@ theorem readFacts_pk {A Q P8 W E : ByteArray} (hA : A.size = 39) (hQ : Q.size = 
     (hP8 : P8.size = 8) (hW : W.size = 32) (hE : E.size = 648) :
     readFacts [(0, A), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] 0x60 0x2b0 =
       some (P8 ++ (W ++ E)) := by
-  repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false,
-    Bool.and_true, Bool.and_false, hA, hQ, hP8, hW, hE,
-    memoryReadBytes_of_size hP8, memoryReadBytes_of_size hW, memoryReadBytes_of_size hE,
-    Nat.zero_add, Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff,
-    Nat.reduceEqDiff, ↓reduceIte, Option.map_some, Nat.sub_self])
+  sp_read [hA, hQ, hP8, hW, hE]
 
 /-- The end: the subroutine stores the last chain end, hashes the public key and returns. -/
 theorem wots_final {h ok ret : U256} {rest : List U256}

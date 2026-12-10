@@ -6,7 +6,7 @@ public import LeanSphincsFv.Wots.Rounds1
 /-!
 # The rounds of the one-time key subroutine, by their number
 
-`tools/generate-wots.py` writes this file from the bytecode, and checks it with `--check`.
+- `tools/generate-wots.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section
@@ -43,8 +43,7 @@ def ROUND_GASES : List Nat :=
 /-- The gas of round `i` but its chain. -/
 def roundGas (i : Nat) : Nat := ROUND_GASES.getD i 0
 
-/-- Round `i`, for `i` from 1 to 34: the end of chain `i - 1` is stored, then chain `i`
-runs. -/
+/-- Round `i`, from 1 to 34, stores the end of chain `i - 1`, then runs chain `i`. -/
 theorem wots_round (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : List U256}
     {data Q P8 W : ByteArray} {budget : Nat} {i : Nat} (h1 : 1 ≤ i) (h34 : i ≤ 34)
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
