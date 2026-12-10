@@ -5,9 +5,8 @@ public import LeanSphincsFv.Wots.HashStep
 /-!
 # The 16 digits of the chain subroutine
 
-`tools/generate-chain.py` writes this file from the bytecode, and checks it with `--check`.
-
-Each lemma runs the subroutine for one digit: the tests on the digit, then its steps.
+- Each lemma runs the subroutine for one digit: the tests on the digit, then its steps.
+- `tools/generate-chain.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section
@@ -27,7 +26,7 @@ open EthLib.Execution.State (TransactionState)
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- The chain subroutine at digit 0: 14 steps, for 1053 gas. -/
+/-- The chain subroutine at digit 0: 15 steps, for 1053 gas. -/
 theorem chain_0 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
     (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
@@ -297,7 +296,7 @@ theorem chain_13 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
   sp_stepK
   exact Triple.of_imp fun _ h => h
 
-/-- The chain subroutine at digit 14: 1 steps, for 138 gas. -/
+/-- The chain subroutine at digit 14: 1 step, for 138 gas. -/
 theorem chain_14 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
     (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)

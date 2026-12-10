@@ -19,14 +19,9 @@ public import EthLib.Execution.Proofs.Evm.Logic.NatCode
 /-!
 # The runtime bytecode of `LeanSphincs`
 
-The code that the proofs are about, as `forge build` compiles it with the settings of
-`evm/foundry.toml`.
-
-`tools/generate-code.py` writes this file, and CI fails if it differs from what the script writes
-from a fresh build.
-
-The code is stored as one number, the big-endian number of its bytes, so a fact about a byte costs
-about the same at every position.
+- The code as `forge build` compiles it with the settings of `evm/foundry.toml`.
+- `tools/generate-code.py` writes this file, and CI checks it against a fresh build.
+- One big-endian number holds the code, so a fact about a byte costs the same at every position.
 -/
 
 @[expose] public section
@@ -51,10 +46,12 @@ def render(code: bytes) -> str:
         HEADER
         + f"/-- The size of the code: {len(code)} bytes. -/\n"
         + f"def CODE_SIZE : Nat := {len(code)}\n\n"
-        + "/-- The code as one number, the first byte highest.\n\n"
-        + "It is one literal on one line, which Lean elaborates at once.\n\n"
-        + f"The SHA-256 of its bytes is `{digest}`. -/\n"
-        + f"def CODE_NUMBER : Nat :=\n  0x{code.hex()}\n\n"
+        + "/-- The code as one number, the first byte highest. -/\n"
+        + "def CODE_NUMBER : Nat :=\n"
+        + "  -- One literal on one line, which Lean elaborates at once.\n"
+        + "  --\n"
+        + f"  -- Its SHA-256 is `{digest}`.\n"
+        + f"  0x{code.hex()}\n\n"
         + "/-- The runtime bytecode of `LeanSphincs`. -/\n"
         + "def CODE : ByteArray := NatCode.ofNat CODE_NUMBER CODE_SIZE\n\n"
         + "end LeanSphincsFv\n"

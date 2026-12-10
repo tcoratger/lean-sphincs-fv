@@ -3,13 +3,10 @@ module
 public import LeanSphincsFv.Steps
 
 /-!
-# The calls of `fors` in the body
+# The calls of the FORS subroutine in the body
 
-At each return point, the code stores the root after the roots before it, then calls
-`fors` for the next tree.
-
-`tools/generate-fors-calls.py` writes this file from the bytecode, and checks it with
-`--check`.
+- At each return point, the code stores the root, then climbs the next tree.
+- `tools/generate-fors-calls.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section

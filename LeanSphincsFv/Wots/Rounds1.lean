@@ -5,7 +5,7 @@ public import LeanSphincsFv.Wots.Round
 /-!
 # The rounds 19 to 35 of the one-time key subroutine
 
-`tools/generate-wots.py` writes this file from the bytecode, and checks it with `--check`.
+- `tools/generate-wots.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section

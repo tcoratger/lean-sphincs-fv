@@ -2,12 +2,12 @@
 """Write the lemmas of the 16 FORS calls of the body from the bytecode in Code.lean."""
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
+from bytecode import read_code
+
 ROOT = Path(__file__).resolve().parents[1]
-CODE = ROOT / "LeanSphincsFv/Code.lean"
 OUTPUT = ROOT / "LeanSphincsFv/Body/ForsCalls.lean"
 PHASE = ROOT / "LeanSphincsFv/Body/ForsPhase.lean"
 
@@ -39,14 +39,6 @@ def wrap(text: str) -> str:
     return "\n".join(out)
 
 
-def read_code() -> bytes:
-    """The bytes of the code, from the number and the size in Code.lean."""
-    text = CODE.read_text()
-    size = int(re.search(r"def CODE_SIZE : Nat := (\d+)", text).group(1))
-    number = int(re.search(r"def CODE_NUMBER : Nat :=\s*0x([0-9a-f]+)", text).group(1), 16)
-    return number.to_bytes(size, "big")
-
-
 def store_pc(code: bytes, ret: int) -> tuple[int, int]:
     """The position of the MSTORE after a return point, and the position it stores at."""
     assert code[ret] == 0x5B
@@ -75,11 +67,9 @@ def render(code: bytes) -> str:
         "module\n\n",
         "public import LeanSphincsFv.Steps\n\n",
         "/-!\n",
-        "# The calls of `fors` in the body\n\n",
-        "At each return point, the code stores the root after the roots before it, then calls\n",
-        "`fors` for the next tree.\n\n",
-        "`tools/generate-fors-calls.py` writes this file from the bytecode, and checks it with\n",
-        "`--check`.\n",
+        "# The calls of the FORS subroutine in the body\n\n",
+        "- At each return point, the code stores the root, then climbs the next tree.\n",
+        "- `tools/generate-fors-calls.py` writes this file from the bytecode, and its `--check` checks it.\n",
         "-/\n\n",
         "@[expose] public section\n\n",
         "namespace LeanSphincsFv\n\n",
@@ -149,8 +139,7 @@ def render_phase(code: bytes) -> str:
         "public import LeanSphincsFv.Body.ForsCalls\n\n",
         "/-!\n",
         "# The 16 FORS rounds of the body\n\n",
-        "`tools/generate-fors-calls.py` writes this file from the bytecode, and checks it with\n",
-        "`--check`.\n",
+        "- `tools/generate-fors-calls.py` writes this file from the bytecode, and its `--check` checks it.\n",
         "-/\n\n",
         "@[expose] public section\n\n",
         "namespace LeanSphincsFv\n\n",

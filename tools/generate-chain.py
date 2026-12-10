@@ -2,12 +2,12 @@
 """Write the lemmas of the 16 digits of the chain subroutine from the bytecode in Code.lean."""
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
+from bytecode import read_code
+
 ROOT = Path(__file__).resolve().parents[1]
-CODE = ROOT / "LeanSphincsFv/Code.lean"
 OUTPUT = ROOT / "LeanSphincsFv/Wots/ChainDigits.lean"
 
 # The entry of the subroutine, the number of steps of a chain and the bytes of one step.
@@ -17,14 +17,6 @@ STEP_BYTES = 43
 STEP_GAS = 62
 # SWAP1 and JUMP back to the caller.
 RETURN_GAS = 3 + 8
-
-
-def read_code() -> bytes:
-    """The bytes of the code, from the number and the size in Code.lean."""
-    text = CODE.read_text()
-    size = int(re.search(r"def CODE_SIZE : Nat := (\d+)", text).group(1))
-    number = int(re.search(r"def CODE_NUMBER : Nat :=\s*0x([0-9a-f]+)", text).group(1), 16)
-    return number.to_bytes(size, "big")
 
 
 def dispatch(code: bytes, x: int) -> tuple[int, int, int]:
@@ -99,9 +91,8 @@ public import LeanSphincsFv.Wots.HashStep
 /-!
 # The 16 digits of the chain subroutine
 
-`tools/generate-chain.py` writes this file from the bytecode, and checks it with `--check`.
-
-Each lemma runs the subroutine for one digit: the tests on the digit, then its steps.
+- Each lemma runs the subroutine for one digit: the tests on the digit, then its steps.
+- `tools/generate-chain.py` writes this file from the bytecode, and its `--check` checks it.
 -/
 
 @[expose] public section
@@ -145,7 +136,7 @@ def lemma(x: int, ops: int, start: int, gas: int, push0: bool) -> str:
             "    (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_\n"
         )
     return (
-        f"/-- The chain subroutine at digit {x}: {n} steps, for {gas} gas. -/\n"
+        f"/-- The chain subroutine at digit {x}: {steps} step{'' if steps == 1 else 's'}, for {gas} gas. -/\n"
         f"theorem chain_{x} (hfork : .shapella ≤ fork) {{d v ret : U256}} {{rest : List U256}}\n"
         "    {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}\n"
         "    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)\n"
