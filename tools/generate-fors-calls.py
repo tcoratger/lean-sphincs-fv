@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "LeanSphincsFv/Code.lean"
 OUTPUT = ROOT / "LeanSphincsFv/Body/ForsCalls.lean"
+PHASE = ROOT / "LeanSphincsFv/Body/ForsPhase.lean"
 
 # The return points of the 16 calls of `fors`, in order.
 RETS = [0x29D5, 0x29F1, 0x2A0E, 0x2A2B, 0x2A48, 0x2A65, 0x2A82, 0x2A9F, 0x2ABD, 0x2ADB, 0x2AF9,
@@ -114,17 +115,99 @@ def render(code: bytes) -> str:
     return "".join(out)
 
 
+def render_phase(code: bytes) -> str:
+    s0 = ("11148#256 :: leafWord0 Pw d :: 11169#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw "
+          ":: d :: root :: m1 :: []")
+    s0_tail = ("leafWord0 Pw d :: 11169#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw :: d :: "
+               "root :: m1 :: []")
+    gs = [CALL_GAS] * 14 + [LAST_CALL_GAS, 0]
+
+    def tw(c: int) -> str:
+        return f"({tword(c)}).replace('d)', 'd)')"
+
+    def frame(c: int) -> str:
+        t = f"({tword(c)})"
+        if c < 15:
+            return (f"{t} :: forsWord Pw d :: add p {opening(c)}#256 :: {RETS[c]}#256 :: "
+                    f"forsWord Pw d :: {s0}")
+        return f"{t} :: forsWord Pw d :: add p {opening(c)}#256 :: {s0}"
+
+    out = [
+        "module\n\n",
+        "public import LeanSphincsFv.Body.Fors\n",
+        "public import LeanSphincsFv.Body.ForsCalls\n\n",
+        "/-!\n",
+        "# The 16 FORS rounds of the body\n\n",
+        "`tools/generate-fors-calls.py` writes this file from the bytecode, and checks it with\n",
+        "`--check`.\n",
+        "-/\n\n",
+        "@[expose] public section\n\n",
+        "namespace LeanSphincsFv\n\n",
+        "open EthLib.Base (Fork U256)\n",
+        "open EthLib.Execution.Evm\n",
+        "open EthLib.Execution.Evm.Logic\n",
+        "open EthLib.Execution.State (TransactionState)\n\n",
+        "variable {fork : Fork} {message : Message fork} {state : TransactionState}\n",
+        "  {substate : Substate} {returnData : ByteArray} {Pw d p root m1 : U256} {budget : Nat}\n\n",
+    ]
+    for c, ret in enumerate(RETS):
+        pc, _ = store_pc(code, ret)
+        ht = "(toNat_tword0 d)" if c == 0 else f"(toNat_tword d (c := {c}) (by decide) (by decide))"
+        if c < 15:
+            nxt = f"(fun _ _ _ hg => forsCall_{c + 1} hfork hg)"
+            post_pc, post = "0xaa", frame(c + 1)
+        else:
+            nxt = "(fun _ _ _ _ => Triple.of_imp fun _ h => by rw [Nat.sub_zero]; exact h)"
+            post_pc, post = "0x2b91", s0_tail
+        g = gs[c]
+        out.append(
+            f"/-- FORS round {c}. -/\n"
+            f"theorem forsRound_{c} (hfork : .shapella ≤ fork) (hp : p.toNat + 5646 < 2 ^ 64)\n"
+            f"    (hgas : FORS_GAS + {RET_GAS} + 3 + {g} ≤ budget) :\n"
+            f"    Hoare fork (ForsAt message 0xaa ({frame(c)}) Pw d p {c} budget state substate\n"
+            f"        returnData)\n"
+            f"      (ForsAt message {post_pc} ({post}) Pw d p {c + 1}\n"
+            f"        (budget - (FORS_GAS + {RET_GAS} + 3 + {g})) state substate returnData) :=\n"
+            f"  forsStep hfork (c := {c}) (s := {0x88 + 18 * c}) (pcRet := {ret}) (pcStore := {pc})\n"
+            f"    (by decide) rfl {ht} (by rw [toNat_addp (by omega)]) hp (by simp) (by decide)\n"
+            f"    (valid_dest (by decide)) (fun _ _ _ _ hg => retStore_{c} hg)\n"
+            f"    (by rw [CodeAt.size_code]; decide) (by sp_code) {nxt} hgas\n\n"
+        )
+    out.append(
+        "/-- The gas of the 16 FORS rounds: each `fors`, the store of its root and the next "
+        "call. -/\n"
+        f"def FORS_PHASE_GAS : Nat := 16 * (FORS_GAS + {RET_GAS} + 3) + 14 * {CALL_GAS} + "
+        f"{LAST_CALL_GAS}\n\n"
+        "/-- The 16 FORS rounds, from the call of tree 0 to the store of the root of tree 15. -/\n"
+        "theorem forsPhase (hfork : .shapella ≤ fork) (hp : p.toNat + 5646 < 2 ^ 64)\n"
+        "    (hgas : FORS_PHASE_GAS ≤ budget) :\n"
+        f"    Hoare fork (ForsAt message 0xaa ({frame(0)}) Pw d p 0 budget state substate\n"
+        "        returnData)\n"
+        f"      (ForsAt message 0x2b91 ({s0_tail}) Pw d p 16\n"
+        "        (budget - FORS_PHASE_GAS) state substate returnData) := by\n"
+        "  unfold FORS_PHASE_GAS at hgas ⊢\n"
+    )
+    for c in range(16):
+        out.append(f"  refine Triple.seq (forsRound_{c} hfork hp ?_) ?_\n  · generalize FORS_GAS = F at *; omega\n")
+    out.append("  exact Triple.of_imp fun _ h => h.weaken (by generalize FORS_GAS = F at *; omega)\n\n")
+    out.append("end LeanSphincsFv\n")
+    return "".join(out)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if the file differs")
     args = parser.parse_args()
-    text = render(read_code())
+    code = read_code()
+    outputs = {OUTPUT: render(code), PHASE: render_phase(code)}
     if args.check:
-        if OUTPUT.read_text() != text:
-            print(f"{OUTPUT} is out of date: run tools/generate-fors-calls.py", file=sys.stderr)
-            return 1
+        for path, text in outputs.items():
+            if path.read_text() != text:
+                print(f"{path} is out of date: run tools/generate-fors-calls.py", file=sys.stderr)
+                return 1
         return 0
-    OUTPUT.write_text(text)
+    for path, text in outputs.items():
+        path.write_text(text)
     return 0
 
 
