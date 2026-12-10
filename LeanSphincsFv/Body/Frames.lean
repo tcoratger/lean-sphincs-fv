@@ -70,7 +70,8 @@ def forsRoot (Pw : U256) (tree leaf c s : Nat) (opening : List UInt8) : List UIn
     Spec.climb (Spec.forsNode (PL Pw) tree leaf c) l s (Spec.chunks (opening.drop 18) 18))
 
 /-- The roots stored so far, 18 bytes each, in order. -/
-def rootsBytes (rs : List U256) : ByteArray := rs.foldl (fun E r => E ++ memoryReadBytes (wordBytes r) 0 18) .empty
+def rootsBytes (rs : List U256) : ByteArray :=
+  rs.foldl (fun E r => E ++ memoryReadBytes (wordBytes r) 0 18) .empty
 
 theorem rootsBytes_concat (rs : List U256) (r : U256) :
     rootsBytes (rs ++ [r]) = rootsBytes rs ++ memoryReadBytes (wordBytes r) 0 18 := by
@@ -137,7 +138,8 @@ theorem forsRound (hfork : .shapella ≤ fork) {Pw W F t pp : U256} {S SN : List
   -- The code stores the root after the roots before it.
   refine Triple.seq (Grown.lift (fun size gas _ hg => hret size gas _ r hg) (by omega)) ?_
   refine Triple.seq (storeEnd hlt hbyte (s := 0x88 + 18 * rs.length) (by rw [hP8]; omega)
-    (by rw [hP8]; omega) hP8 (size_wordBytes _) (by rw [size_rootsBytes]) (by unfold WOTS_TOP; omega)
+    (by rw [hP8]; omega) hP8 (size_wordBytes _) (by rw [size_rootsBytes])
+    (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine (Grown.lift (fun size gas _ hg => hnext size gas _ hg) (by omega)).consequence
     (fun _ h => h) fun evm h => ⟨r, hr, ?_⟩

@@ -100,7 +100,8 @@ theorem forsStep (hfork : .shapella ≤ fork) {Pw d p t pp : U256} {S SN : List 
   refine Triple.pure_pre fun hlen => Triple.pure_pre fun hok => ?_
   have hs : forsIdx d c < 2 ^ 10 := Nat.mod_lt _ (by positivity)
   refine (forsRound hfork (W := rootsWord Pw d) (rs := rs) hc hs ht (forsWord_toList Pw d)
-    (by omega) hS hpcRet hretd (fun size gas facts r hg => by rw [hlen, ← hsv]; exact hret size gas facts r hg)
+    (by omega) hS hpcRet hretd
+    (fun size gas facts r hg => by rw [hlen, ← hsv]; exact hret size gas facts r hg)
     hlt hbyte hnext (by omega) hgas).consequence (fun _ h => h) ?_
   rintro evm ⟨r, hr, hG⟩
   refine ⟨rs ++ [r], by simp [hlen], fun i hi => ?_, hG⟩

@@ -23,7 +23,8 @@ open EthLib.Execution.Evm
 /-! ## Numbers -/
 
 /-- AND with a mask of `len` bits from bit `lo` keeps those bits. -/
-theorem and_mask (x len lo : Nat) : x &&& ((2 ^ len - 1) * 2 ^ lo) = x / 2 ^ lo % 2 ^ len * 2 ^ lo := by
+theorem and_mask (x len lo : Nat) :
+    x &&& ((2 ^ len - 1) * 2 ^ lo) = x / 2 ^ lo % 2 ^ len * 2 ^ lo := by
   apply Nat.eq_of_testBit_eq
   intro i
   simp only [Nat.testBit_and, Nat.testBit_mul_two_pow, Nat.testBit_two_pow_sub_one,
@@ -66,7 +67,8 @@ theorem be_adrs {T layer tree typ kp w2 w3 : Nat} (hl : layer < 2 ^ 8)
 
 /-- OR of a multiple of `2 ^ k` and a number below `2 ^ k` is their sum. -/
 theorem or_add {a b k : Nat} (ha : a % 2 ^ k = 0) (hb : b < 2 ^ k) : a ||| b = a + b := by
-  obtain ⟨q, rfl⟩ : ∃ q, a = q * 2 ^ k := ⟨a / 2 ^ k, (Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero ha)).symm⟩
+  obtain ⟨q, rfl⟩ : ∃ q, a = q * 2 ^ k :=
+    ⟨a / 2 ^ k, (Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero ha)).symm⟩
   exact or_disj hb
 
 /-- OR of a field between the two parts of a sum adds it. -/

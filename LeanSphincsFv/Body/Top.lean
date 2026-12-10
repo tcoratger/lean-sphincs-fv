@@ -79,7 +79,8 @@ theorem run_verifyLayer_calldata (data : ByteArray) (P M : List UInt8) (index la
       (run (Spec.wotsPkFromSig P layer (Spec.position index layer).1
         (Spec.position index layer).2 M (bufferRead data o 652))).map fun k =>
           run (Spec.climb (Spec.treeNode P layer (Spec.position index layer).1) k
-            (Spec.position index layer).2 (Spec.chunks (bufferRead data (o + 652) (n - 652)) 18)) := by
+            (Spec.position index layer).2
+            (Spec.chunks (bufferRead data (o + 652) (n - 652)) 18)) := by
   rw [run_verifyLayer, take_bufferRead _ _ hn, drop_bufferRead _ _ hn]
 
 /-- **The top layer.** The one-time key of the top layer, then on a nonzero flag its path and the

@@ -25,6 +25,20 @@ S0 = "11148#256 :: B0 :: 11169#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: [
 S0_TAIL = "B0 :: 11169#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
 
 
+def wrap(text: str) -> str:
+    """Break the lines of `text` longer than 100 columns at spaces, indenting the rest."""
+    out = []
+    for line in text.split("\n"):
+        indent = len(line) - len(line.lstrip())
+        while len(line) > 100:
+            cut = line.rfind(" :: ", 0, 97)
+            cut = cut + 3 if cut > indent else line.rfind(" ", 0, 100)
+            out.append(line[:cut].rstrip())
+            line = " " * (indent + 4) + line[cut:].lstrip()
+        out.append(line)
+    return "\n".join(out)
+
+
 def read_code() -> bytes:
     """The bytes of the code, from the number and the size in Code.lean."""
     text = CODE.read_text()
@@ -122,9 +136,6 @@ def render_phase(code: bytes) -> str:
                "root :: m1 :: []")
     gs = [CALL_GAS] * 14 + [LAST_CALL_GAS, 0]
 
-    def tw(c: int) -> str:
-        return f"({tword(c)}).replace('d)', 'd)')"
-
     def frame(c: int) -> str:
         t = f"({tword(c)})"
         if c < 15:
@@ -169,9 +180,11 @@ def render_phase(code: bytes) -> str:
             f"      (ForsAt message {post_pc} ({post}) Pw d p {c + 1}\n"
             f"        (budget - (FORS_GAS + {RET_GAS} + 3 + {g})) state substate returnData) :=\n"
             f"  forsStep hfork (c := {c}) (s := {0x88 + 18 * c}) (pcRet := {ret}) (pcStore := {pc})\n"
-            f"    (by decide) rfl {ht} (by rw [toNat_addp (by omega)]) hp (by simp) (by decide)\n"
+            f"    (by decide) rfl {ht}\n"
+            f"    (by rw [toNat_addp (by omega)]) hp (by simp) (by decide)\n"
             f"    (valid_dest (by decide)) (fun _ _ _ _ hg => retStore_{c} hg)\n"
-            f"    (by rw [CodeAt.size_code]; decide) (by sp_code) {nxt} hgas\n\n"
+            f"    (by rw [CodeAt.size_code]; decide) (by sp_code)\n"
+            f"    {nxt} hgas\n\n"
         )
     out.append(
         "/-- The gas of the 16 FORS rounds: each `fors`, the store of its root and the next "
@@ -199,7 +212,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="fail if the file differs")
     args = parser.parse_args()
     code = read_code()
-    outputs = {OUTPUT: render(code), PHASE: render_phase(code)}
+    outputs = {OUTPUT: wrap(render(code)), PHASE: wrap(render_phase(code))}
     if args.check:
         for path, text in outputs.items():
             if path.read_text() != text:

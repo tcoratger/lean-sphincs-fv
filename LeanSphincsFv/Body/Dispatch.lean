@@ -36,6 +36,7 @@ abbrev LEN (message : Message fork) : U256 :=
 /-- The memory facts of the dispatcher: the free memory pointer. -/
 abbrev FREE : List (Nat × ByteArray) := [(64, wordBytes 128#256)]
 
+
 /-- A frame that reverted with no output and kept the state and the substate answers nothing. -/
 theorem answer_none_of_halted {g : Nat} {evm : Evm fork Nat}
     (h : Halted true .empty g state substate evm) :
@@ -67,7 +68,8 @@ theorem seg1 (hgas : 32 ≤ gas) :
 
 /-- A check that fails jumps to 0xa6, which reverts with no output. -/
 theorem fails {pc size : Nat} {c : U256} {S : List U256} {facts : List (Nat × ByteArray)}
-    (hfork : .shapella ≤ fork) (hpc : pc = 0x29 ∨ pc = 0x53 ∨ pc = 0x71 ∨ pc = 0x7c ∨ pc = 0x91 ∨ pc = 0x9d)
+    (hfork : .shapella ≤ fork)
+    (hpc : pc = 0x29 ∨ pc = 0x53 ∨ pc = 0x71 ∨ pc = 0x7c ∨ pc = 0x91 ∨ pc = 0x9d)
     (hc : c ≠ 0) (hs : S.length ≤ 12) (hgas : 16 ≤ gas) :
     Spec fork (Known CODE message pc (166#256 :: c :: S) size facts gas state substate returnData)
       (fun evm => Answer state none evm ∧ evm.substate = substate) := by
@@ -148,18 +150,25 @@ theorem seg4 (hgas : 17 ≤ gas) :
 theorem seg5 (hgas : 42 ≤ gas) :
     Hoare fork (Known CODE message 0x54 [] 96 FREE gas state substate returnData)
       (Known CODE message 0x71 (166#256 :: greaterThan (OFF message) 18446744073709551615#256 ::
-        (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
-        loadWord message.data 4 32 :: [OFF message])) 96 FREE (gas - 42) state substate returnData) := by
+        (
+            loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+            loadWord message.data 100 32 ::
+        loadWord message.data 4 32 :: [OFF message])) 96 FREE (gas - 42) state substate
+        returnData) := by
   iterate 14 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- From 0x72, the check that the length word lies inside the calldata. -/
 theorem seg6 (hgas : 20 ≤ gas) :
-    Hoare fork (Known CODE message 0x72 (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
+    Hoare fork (Known CODE message 0x72 (
+        loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+        loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [OFF message]) 96 FREE gas state substate
         returnData)
       (Known CODE message 0x7c (166#256 :: isZero (signedLessThan (add (OFF message) 35#256)
-        (BitVec.ofNat 256 message.data.size)) :: (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
+        (BitVec.ofNat 256 message.data.size)) :: (
+            loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+            loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [OFF message])) 96 FREE
         (gas - 20) state substate returnData) := by
   iterate 7 sp_stepK
@@ -167,11 +176,15 @@ theorem seg6 (hgas : 20 ≤ gas) :
 
 /-- From 0x7d, the length word and its check. -/
 theorem seg7 (hgas : 27 ≤ gas) :
-    Hoare fork (Known CODE message 0x7d (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
+    Hoare fork (Known CODE message 0x7d (
+        loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+        loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [OFF message]) 96 FREE gas state substate
         returnData)
       (Known CODE message 0x91 (166#256 :: greaterThan (LEN message) 18446744073709551615#256 ::
-        OFF message :: (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
+        OFF message :: (
+            loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+            loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [LEN message])) 96 FREE (gas - 27) state substate
         returnData) := by
   iterate 9 sp_stepK
@@ -179,19 +192,26 @@ theorem seg7 (hgas : 27 ≤ gas) :
 
 /-- From 0x92, the check of the end of `sig`. -/
 theorem seg8 (hgas : 23 ≤ gas) :
-    Hoare fork (Known CODE message 0x92 (OFF message :: (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
+    Hoare fork (Known CODE message 0x92 (OFF message :: (
+        loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+        loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [LEN message])) 96 FREE
         gas state substate returnData)
       (Known CODE message 0x9d (166#256 :: greaterThan (add (add (OFF message) (LEN message))
         36#256) (BitVec.ofNat 256 message.data.size) :: OFF message ::
-        (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
-        loadWord message.data 4 32 :: [LEN message])) 96 FREE (gas - 23) state substate returnData) := by
+        (
+            loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+            loadWord message.data 100 32 ::
+        loadWord message.data 4 32 :: [LEN message])) 96 FREE (gas - 23) state substate
+        returnData) := by
   iterate 8 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- From 0x9e, the jump to the body. -/
 theorem seg9 (hgas : 20 ≤ gas) :
-    Hoare fork (Known CODE message 0x9e (OFF message :: (loadWord message.data 36 32 :: loadWord message.data 68 32 :: loadWord message.data 100 32 ::
+    Hoare fork (Known CODE message 0x9e (OFF message :: (
+        loadWord message.data 36 32 :: loadWord message.data 68 32 ::
+        loadWord message.data 100 32 ::
         loadWord message.data 4 32 :: [LEN message])) 96 FREE
         gas state substate returnData)
       (Known CODE message 0x28db [loadWord message.data 4 32, loadWord message.data 36 32,
@@ -260,7 +280,8 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
   · rw [hnone (Or.inl (by rw [decode, ite_eq_right (fun h => h4 h.2.2)]))]
     exact fails hfork (Or.inr (Or.inl rfl)) (fun h => h4 ((check4 hn h1).mp h)) (by simp)
       (by omega)
-  have hhead : 4 ≤ message.data.size ∧ leanSphincs.Spec.toNat (bufferRead message.data 0 4) = SELECTOR ∧
+  have hhead : 4 ≤ message.data.size ∧
+      leanSphincs.Spec.toNat (bufferRead message.data 0 4) = SELECTOR ∧
       4 + 5 * 32 ≤ message.data.size := ⟨h1, h2, h4⟩
   refine Spec.seq (passes (Or.inr (Or.inl rfl)) ((check4 hn h1).mpr h4) (by omega)) ?_
   refine Spec.seq (seg5 (by omega)) ?_
@@ -293,7 +314,8 @@ theorem dispatch (hfork : .shapella ≤ fork) (hn : message.data.size < 2 ^ 64)
   · rw [hnone (Or.inl (by
       rw [decode, ite_eq_left hhead]
       dsimp only
-      rw [ite_eq_left hoff, ite_eq_right (fun h => h7 (by rw [toNat_LEN h5, toNat_OFF]; exact h.1))]))]
+      rw [ite_eq_left hoff,
+        ite_eq_right (fun h => h7 (by rw [toNat_LEN h5, toNat_OFF]; exact h.1))]))]
     exact fails hfork (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
       (fun h => h7 ((check_le _).mp h)) (by simp) (by omega)
   refine Spec.seq (passes (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))

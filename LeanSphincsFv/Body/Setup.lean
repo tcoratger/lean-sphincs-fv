@@ -30,7 +30,8 @@ abbrev tailWord (Pw : U256) : U256 :=
 
 /-- The tail of `P` and the tree of the bottom layer: 23 bits of the digest at byte 16. -/
 abbrev treeWord0 (Pw d : U256) : U256 :=
-  bitwiseOr (tailWord Pw) (bitwiseAnd (bitwiseShl 32#256 d) 170141163178059628080016879768632819712#256)
+  bitwiseOr (tailWord Pw)
+    (bitwiseAnd (bitwiseShl 32#256 d) 170141163178059628080016879768632819712#256)
 
 /-- With the leaf of the bottom layer: 5 bits of the digest in the key pair. -/
 abbrev leafWord0 (Pw d : U256) : U256 :=

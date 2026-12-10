@@ -37,7 +37,8 @@ theorem joinAt {pc : Nat} {stack : List U256} {size : Nat} {facts : List (Nat ×
 abbrev C31 : U256 := 71422004411879683261642873659165659602803268311349049198266700507407003952#256
 
 /-- The word that the code stores at 0x40: the rest of the frame. -/
-abbrev C32 : U256 := 35399355363063220224258851329324649089439523045592851825953031274988909573168#256
+abbrev C32 : U256 :=
+  35399355363063220224258851329324649089439523045592851825953031274988909573168#256
 
 /-- The 132 bytes of the digest: `R`, `P`, `root`, the frame of the context and the message. -/
 def preimage (R Pw root m0 m1 : U256) : ByteArray :=
