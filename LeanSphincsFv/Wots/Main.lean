@@ -207,9 +207,6 @@ end Answer
 /-- A bound on the gas of the subroutine once memory has grown: its fixed opcodes and 36 chains. -/
 def WOTS_BODY_GAS : Nat := 2208 + 36 * CHAIN_GAS
 
-/-- A bound on the gas of the subroutine, the growth of memory to 0x320 included. -/
-def WOTS_GAS : Nat := WOTS_BODY_GAS + memoryGasCost WOTS_TOP
-
 theorem roundsGas_le (dg : U256) : ∀ n, n ≤ 34 → roundsGas dg n ≤ 51 * n + CHAIN_GAS * n
   | 0, _ => by simp [roundsGas]
   | n + 1, h => by
@@ -301,37 +298,5 @@ theorem wotsGas_le_pass {dg : U256} (h : okWord dg ≠ 0) : wotsGas dg ≤ WOTS_
       exact Nat.mod_lt _ (by decide)) h
   rw [List.map_map] at this
   exact Nat.add_le_add_left this 2208
-
-/-! ## The subroutine from a known frame -/
-
-variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
-  {returnData : ByteArray}
-
-/-- **The one-time key subroutine.** From 0x19f1, it returns the flag and the word of the key.
-
-Memory may grow up to 0x320.
-
-The frame keeps `P[0..8]` at 0 and at 0x60, and at least `k` gas once memory has grown. -/
-theorem wots (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : List U256}
-    {Pw : U256} {size gas k : Nat} (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 990)
-    (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
-    (hgas : WOTS_GAS + k ≤ gas) :
-    Hoare fork (Known CODE message 0x19f1 (M :: p :: base :: ret :: rest) size
-        [(0, P8 Pw), (0x60, P8 Pw)] gas state substate returnData)
-      (Grown CODE message ret.toNat
-        (okWord (wotsDigits message.data Pw base M p) :: wotsKey message.data Pw base M p :: rest)
-        0xa0 WOTS_TOP
-        [(0, chainA (chainQ Pw base) 35), (0, chainQ Pw base), (0x60, P8 Pw),
-          (0x68, wordBytes (pkWord base)),
-          (0x88, ends message.data (chainQ Pw base) (wotsDigits message.data Pw base M p) p 36)]
-        k state substate returnData) := by
-  have hb := wotsGas_le (callDigits message Pw base M p)
-  unfold WOTS_GAS at hgas
-  refine Triple.seq (Triple.of_imp fun _ h =>
-    Grown.of_known (lo := 0xa0) (top := WOTS_TOP) (budget := gas - memoryGasCost WOTS_TOP) h
-      hsize (by omega)) ?_
-  refine (wots_grown hfork hrest hret (by omega)).consequence (fun _ h => h) ?_
-  intro _ h
-  exact Grown.weaken h (fun f hf => hf) (Nat.le_refl _) (by omega)
 
 end LeanSphincsFv
