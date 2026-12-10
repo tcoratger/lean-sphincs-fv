@@ -19,11 +19,11 @@ test/LeanSphincs.t.sol is a Foundry test. It checks valid signatures, of two key
 gas of one verification, and checks that tampered calls are rejected: a bit of every byte of the signature, every
 bit of the key, the message and the counters, other lengths, signatures whose one-time key of one layer (each of the
 three in turn) signs at a sum one below and one above the target, and signatures made for a root that differs in one
-bit, a bit in each of its bytes. It also checks the verifier's sum of the digits of a WOTS+C code against a plain
-sum, on edge patterns. The two keys are of the standard profile, whose signer keeps the first 2^10 leaves of the top
-tree (a verifier does not depend on the profile): their signatures land in those leaves, so the high bits of their
-index are zero. Two more valid signatures, at top leaves 2^18 - 1 and 0x2aaaa, are of keys whose top tree is sparse
-(`top_leaf_vector`).
+bit, a bit in each of its bytes. It also checks a copy of the verifier's sum of the digits of a WOTS+C code against
+a plain sum, on edge patterns. The two keys are of the standard profile, whose signer keeps the first 2^10 leaves of
+the top tree (a verifier does not depend on the profile): their signatures land in those leaves, so the high bits of
+their index are zero. Two more valid signatures, at top leaves 2^18 - 1 and 0x2aaaa, are of keys whose top tree is
+sparse (`top_leaf_vector`).
 
 The gas of the verifier is that of a call to it from a contract, the account warm (a cold account adds 2,500):
 nearly the same for every signature (the target sum fixes the number of chain steps), so `--measure` also runs it
@@ -497,7 +497,8 @@ contract LeanSphincsTest {{
         refused(abi.encodeCall(v.verify, (P, root, m0, m1, sig)), "a shorter signature is accepted");
     }}
 {cases}
-    /// The sum of the digits as the verifier takes it (evm/gen.py: digit_sum4).
+    /// The sum of the digits as the verifier takes it: a copy of the verifier's statements, both emitted by
+    /// evm/gen.py's digit_sum4.
     function lanes(uint256 digits) internal pure returns (uint256 total) {{
         assembly {{
             {fold}
@@ -512,6 +513,8 @@ contract LeanSphincsTest {{
 
     /// For each lane of two digits (2i and 2i + 1), its 256 values, the other digits all 0, all 15, alternately
     /// 15 and 0, or those of two hashes, the {256 - 4 * V} bits past the code all 0 or all 1; and 4,096 words of hashes.
+    /// It checks `lanes`, the copy, since the verifier's internal function cannot be called from a test; the two
+    /// agree because one generator function emits both.
     function test_digit_sum() public pure {{
         uint256 code = ((uint256(1) << {4 * V}) - 1) << {256 - 4 * V};
         uint256 alternate;
