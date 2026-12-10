@@ -107,7 +107,8 @@ theorem lastMidSeg {z : Nat} (h : CodeAt pc (lastMidBytes z)) (hz : z < 256)
   exact Triple.of_imp fun _ h => h
 
 /-- The hash of the last level, written at its place, and the sibling copied at the other. -/
-theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (b : Bool) {o p t base A w : U256}
+theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (b : Bool)
+    {o p t base A w : U256}
     {P8 X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8) (hX : X.size = 18)
     (hY : Y.size = 18) (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size)
     (hrest : rest.length ≤ 1000) (hgas : 80 ≤ gas) :
@@ -217,7 +218,8 @@ theorem lastStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (lastBy
     simp only [List.length_append, lastHeadBytes, lastMidBytes, List.length_cons,
       List.length_nil]
     omega
-  have hlen : (lastBytes z o).length = (offBytes o).length + 36 + (shiftBytes z).length + 15 + 13 := by
+  have hlen :
+      (lastBytes z o).length = (offBytes o).length + 36 + (shiftBytes z).length + 15 + 13 := by
     simp only [lastBytes, List.length_append]
     rfl
   rw [hlen, ← Nat.add_assoc, ← Nat.add_assoc, ← Nat.add_assoc, ← Nat.add_assoc]

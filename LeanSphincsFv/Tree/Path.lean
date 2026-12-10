@@ -118,7 +118,8 @@ theorem pathTree (hfork : .shapella ≤ fork) {m pc0 pcR : Nat} {pcs : Nat → N
   -- The regular levels keep the pair of the climb.
   refine Triple.seq (levelsSem hfork hT (z0 := 0) (pcs := pcs) (os := fun j => 18 * (j + 1))
     (p := p) (A := BitVec.ofNat 256 ((m + 2) * 2 ^ 32)) (gas := gas - PATH_START_GAS)
-    (rest := ret :: rest) hP8 hF hsize (by simp; omega) m hlev hnext (fun j hj => by omega) (by omega) (fun j hj => by omega)
+    (rest := ret :: rest) hP8 hF hsize (by simp; omega) m hlev hnext (fun j hj => by omega)
+    (by omega) (fun j hj => by omega)
     (fun j hj => by ring_nf) (by unfold LEVEL_GAS PATH_START_GAS; omega) h0p) ?_
   refine Triple.exists_pre fun X => Triple.exists_pre fun Y => Triple.pure_pre fun hXY => ?_
   rw [Nat.zero_add] at hXY

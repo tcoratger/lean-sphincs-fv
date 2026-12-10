@@ -69,7 +69,8 @@ theorem levelWord_toList {base t : U256} {tail : List UInt8} {L tree T kp z : Na
         Spec.be 4 b := by
     intro a b
     simp [Spec.adrs, List.append_assoc]
-  have hpre : (tail ++ Spec.be 1 L ++ Spec.be 8 tree ++ Spec.be 1 T ++ Spec.be 4 kp).length = 24 := by
+  have hpre :
+      (tail ++ Spec.be 1 L ++ Spec.be 8 tree ++ Spec.be 1 T ++ Spec.be 4 kp).length = 24 := by
     simp [Spec.be, htail]
   have hb : base.toNat =
       2 ^ 64 * ofBE (tail ++ Spec.be 1 L ++ Spec.be 8 tree ++ Spec.be 1 T ++ Spec.be 4 kp) := by

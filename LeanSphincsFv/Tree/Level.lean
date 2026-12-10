@@ -141,7 +141,8 @@ theorem shiftSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (shiftByt
   have hp := fun k n hk => h.push (k := k) (n := n) hk
   by_cases h1 : z = 1
   · subst h1
-    simp only [shiftBytes, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg hp ⊢
+    simp only [shiftBytes, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd]
+      at hl hg hp ⊢
     rw [show pc = pc + 0 from rfl]
     tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
     tr_stepK [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
@@ -251,7 +252,8 @@ theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U2
       at hl hg hp ⊢
     have p0 : pushData CODE (pc + 0) 2 = BitVec.ofNat 256 o := by
       rw [hp 0 2 (by decide)]
-      simp [List.range_succ, EthLib.Base.ByteOrder.ofBE_cons, Nat.mod_eq_of_lt (show o / 256 < 256 by omega)]
+      simp [List.range_succ, EthLib.Base.ByteOrder.ofBE_cons,
+        Nat.mod_eq_of_lt (show o / 256 < 256 by omega)]
       congr 1
       omega
     rw [show pc = pc + 0 from rfl]
