@@ -236,7 +236,7 @@ theorem wotsGas_le (dg : U256) : wotsGas dg ≤ WOTS_BODY_GAS := by
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- **The one-time key subroutine.** From 0x19f2, it returns the flag and the word of the key.
+/-- **The one-time key subroutine.** From 0x19f1, it returns the flag and the word of the key.
 
 Memory may grow up to 0x320.
 
@@ -245,7 +245,7 @@ theorem wots (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : List U25
     {Pw : U256} {size gas k : Nat} (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 990)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : WOTS_GAS + k ≤ gas) :
-    Hoare fork (Known CODE message 0x19f2 (M :: p :: base :: ret :: rest) size
+    Hoare fork (Known CODE message 0x19f1 (M :: p :: base :: ret :: rest) size
         [(0, P8 Pw), (0x60, P8 Pw)] gas state substate returnData)
       (Grown CODE message ret.toNat
         (okWord (wotsDigits message.data Pw base M p) :: wotsKey message.data Pw base M p :: rest)

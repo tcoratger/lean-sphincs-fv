@@ -121,12 +121,12 @@ theorem pathTree (hfork : .shapella ≤ fork) {m pc0 pcR : Nat} {pcs : Nat → N
 /-! ## The two paths of the code -/
 
 /-- The positions of the regular levels of `path5`. -/
-def PATH5_LEVELS : List Nat := [0x22c9, 0x230d, 0x2353, 0x2399]
+def PATH5_LEVELS : List Nat := [0x22c8, 0x230c, 0x2352, 0x2398]
 
 /-- The positions of the regular levels of `path18`. -/
 def PATH18_LEVELS : List Nat :=
-  [0x2427, 0x246b, 0x24b1, 0x24f7, 0x253d, 0x2583, 0x25c9, 0x260f, 0x2655, 0x269b, 0x26e1, 0x2727,
-    0x276d, 0x27b3, 0x27f9, 0x2840, 0x2887]
+  [0x2426, 0x246a, 0x24b0, 0x24f6, 0x253c, 0x2582, 0x25c8, 0x260e, 0x2654, 0x269a, 0x26e0, 0x2726,
+    0x276c, 0x27b2, 0x27f8, 0x283f, 0x2886]
 
 /-- The gas of `path5`, from its entry to the jump back. -/
 def PATH5_GAS : Nat := pathGas 3
@@ -134,7 +134,7 @@ def PATH5_GAS : Nat := pathGas 3
 /-- The gas of `path18`, from its entry to the jump back. -/
 def PATH18_GAS : Nat := pathGas 16
 
-/-- **The 5-level path.** From 0x228e, it climbs from `h0` at leaf `e` over the 5 siblings at `p`.
+/-- **The 5-level path.** From 0x228d, it climbs from `h0` at leaf `e` over the 5 siblings at `p`.
 
 `base` holds `P[8..18]`, then the address of the tree. -/
 theorem path5 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 18)
@@ -144,19 +144,19 @@ theorem path5 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 
     (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH5_GAS ≤ gas) :
-    Hoare fork (Known CODE message 0x228e (h0 :: e :: p :: base :: ret :: rest) size
+    Hoare fork (Known CODE message 0x228d (h0 :: e :: p :: base :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
       (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
           run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).data.toList.take 18) e.toNat
             (Spec.chunks (bufferRead message.data p.toNat 90) 18)) ∧
         Known CODE message ret.toNat (r :: rest) size ((0, ⟨(P.take 8).toArray⟩) :: F)
           (gas - PATH5_GAS) state substate returnData evm) :=
-  pathTree (m := 3) (pcs := fun j => PATH5_LEVELS.getD j 0) (pcR := 0x23de) hfork
+  pathTree (m := 3) (pcs := fun j => PATH5_LEVELS.getD j 0) (pcR := 0x23dd) hfork
     (by decide +kernel) (by decide) (by decide +kernel) (by decide) (by decide +kernel)
     (by decide) (by decide +kernel) (by decide) (by decide) hPlen hbase he hp hF hsize hrest hret
     hgas
 
-/-- **The 18-level path.** From 0x23ec, it climbs from `h0` at leaf `e` over the 18 siblings at `p`.
+/-- **The 18-level path.** From 0x23eb, it climbs from `h0` at leaf `e` over the 18 siblings at `p`.
 
 `base` holds `P[8..18]`, then the address of the tree. -/
 theorem path18 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 18)
@@ -166,14 +166,14 @@ theorem path18 (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length =
     (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH18_GAS ≤ gas) :
-    Hoare fork (Known CODE message 0x23ec (h0 :: e :: p :: base :: ret :: rest) size
+    Hoare fork (Known CODE message 0x23eb (h0 :: e :: p :: base :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
       (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
           run (Spec.climb (Spec.treeNode P layer tree) ((wordBytes h0).data.toList.take 18) e.toNat
             (Spec.chunks (bufferRead message.data p.toNat 324) 18)) ∧
         Known CODE message ret.toNat (r :: rest) size ((0, ⟨(P.take 8).toArray⟩) :: F)
           (gas - PATH18_GAS) state substate returnData evm) :=
-  pathTree (m := 16) (pcs := fun j => PATH18_LEVELS.getD j 0) (pcR := 0x28cd) hfork
+  pathTree (m := 16) (pcs := fun j => PATH18_LEVELS.getD j 0) (pcR := 0x28cc) hfork
     (by decide +kernel) (by decide) (by decide +kernel) (by decide) (by decide +kernel)
     (by decide) (by decide +kernel) (by decide) (by decide) hPlen hbase he hp hF hsize hrest hret
     hgas

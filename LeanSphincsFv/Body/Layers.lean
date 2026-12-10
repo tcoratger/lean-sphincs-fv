@@ -73,54 +73,54 @@ abbrev answerWord (r Pw root m1 : U256) : U256 :=
 
 /-- After the bottom one-time key, a nonzero flag calls the path of the bottom layer. -/
 theorem after0 (hfork : .shapella ≤ fork) (hok : isZero ok = 0) (hgas : 73 ≤ gas) :
-    Hoare fork (Known CODE message 0x2ba1 [ok, h, A0, p, T, Pw, d, root, m1] size facts gas
+    Hoare fork (Known CODE message 0x2ba0 [ok, h, A0, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
-      (Known CODE message 0x228e [h, leafIndex0 d, add p 3838#256, pathWord0 A0, 11213#256, p, T,
+      (Known CODE message 0x228d [h, leafIndex0 d, add p 3838#256, pathWord0 A0, 11212#256, p, T,
         Pw, d, root, m1] size facts (gas - 73) state substate returnData) := by
   iterate 21 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- After the bottom path, the code calls the one-time key of the middle layer. -/
 theorem afterPath0 (hfork : .shapella ≤ fork) (hgas : 81 ≤ gas) :
-    Hoare fork (Known CODE message 0x2bcd [n, p, T, Pw, d, root, m1] size facts gas
+    Hoare fork (Known CODE message 0x2bcc [n, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
-      (Known CODE message 0x19f2 [n, add p 3928#256, leafWord1 T d, 11294#256, treeWord1 T d, p,
+      (Known CODE message 0x19f1 [n, add p 3928#256, leafWord1 T d, 11293#256, treeWord1 T d, p,
         T, Pw, d, root, m1] size facts (gas - 81) state substate returnData) := by
   iterate 26 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- After the middle one-time key, a nonzero flag calls the path of the middle layer. -/
 theorem after1 (hfork : .shapella ≤ fork) (hok : isZero ok = 0) (hgas : 88 ≤ gas) :
-    Hoare fork (Known CODE message 0x2c1e [ok, h, A1, p, T, Pw, d, root, m1] size facts gas
+    Hoare fork (Known CODE message 0x2c1d [ok, h, A1, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
-      (Known CODE message 0x228e [h, leafIndex1 d, add p 4580#256, pathWord1 A1, 11354#256,
-        11409#256, p, T, Pw, d, root, m1] size facts (gas - 88) state substate returnData) := by
+      (Known CODE message 0x228d [h, leafIndex1 d, add p 4580#256, pathWord1 A1, 11353#256,
+        11408#256, p, T, Pw, d, root, m1] size facts (gas - 88) state substate returnData) := by
   iterate 26 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- After the middle path, the code calls the one-time key of the top layer. -/
 theorem afterPath1 (hfork : .shapella ≤ fork) (hgas : 54 ≤ gas) :
-    Hoare fork (Known CODE message 0x2c5a [n, 11409#256, p, T, Pw, d, root, m1] size facts gas
+    Hoare fork (Known CODE message 0x2c59 [n, 11408#256, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
-      (Known CODE message 0x19f2 [n, add p 4670#256, leafWord2 T d, 11409#256, p, T, Pw, d, root,
+      (Known CODE message 0x19f1 [n, add p 4670#256, leafWord2 T d, 11408#256, p, T, Pw, d, root,
         m1] size facts (gas - 54) state substate returnData) := by
   iterate 17 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- After the top one-time key, a nonzero flag calls the path of the top layer. -/
 theorem after2 (hfork : .shapella ≤ fork) (hok : isZero ok = 0) (hgas : 82 ≤ gas) :
-    Hoare fork (Known CODE message 0x2c91 [ok, h, p, T, Pw, d, root, m1] size facts gas
+    Hoare fork (Known CODE message 0x2c90 [ok, h, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
-      (Known CODE message 0x23ec [h, leafIndex2 d, add p 5322#256, pathWord2 T, 11499#256, Pw,
+      (Known CODE message 0x23eb [h, leafIndex2 d, add p 5322#256, pathWord2 T, 11498#256, Pw,
         MASK18, root, m1] size facts (gas - 82) state substate returnData) := by
   iterate 24 sp_stepK
   exact Triple.of_imp fun _ h => h
 
 /-- After the top path, the code computes the word it returns. -/
 theorem afterPath2 (hfork : .shapella ≤ fork) (hgas : 37 ≤ gas) :
-    Hoare fork (Known CODE message 0x2ceb [r, Pw, MASK18, root, m1] size facts gas
+    Hoare fork (Known CODE message 0x2cea [r, Pw, MASK18, root, m1] size facts gas
         state substate returnData)
-      (Known CODE message 0x2cfa [answerWord r Pw root m1] size facts (gas - 37) state substate
+      (Known CODE message 0x2cf9 [answerWord r Pw root m1] size facts (gas - 37) state substate
         returnData) := by
   iterate 13 sp_stepK
   exact Triple.of_imp fun _ h => h
@@ -130,7 +130,7 @@ theorem afterPath2 (hfork : .shapella ≤ fork) (hgas : 37 ≤ gas) :
 /-- After the bottom one-time key, a zero flag returns the word 0. -/
 theorem fail0 (hfork : .shapella ≤ fork) (hok : isZero ok ≠ 0) (hsize : 32 ≤ size)
     (hgas : 31 ≤ gas) :
-    Spec fork (Known CODE message 0x2ba1 [ok, h, A0, p, T, Pw, d, root, m1] size facts gas
+    Spec fork (Known CODE message 0x2ba0 [ok, h, A0, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
       (fun evm => Answer state (some 0) evm ∧ evm.substate = substate) := by
   iterate 4 sp_stepK
@@ -139,7 +139,7 @@ theorem fail0 (hfork : .shapella ≤ fork) (hok : isZero ok ≠ 0) (hsize : 32 �
 /-- After the middle one-time key, a zero flag returns the word 0. -/
 theorem fail1 (hfork : .shapella ≤ fork) (hok : isZero ok ≠ 0) (hsize : 32 ≤ size)
     (hgas : 40 ≤ gas) :
-    Spec fork (Known CODE message 0x2c1e [ok, h, A1, p, T, Pw, d, root, m1] size facts gas
+    Spec fork (Known CODE message 0x2c1d [ok, h, A1, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
       (fun evm => Answer state (some 0) evm ∧ evm.substate = substate) := by
   iterate 7 sp_stepK
@@ -148,7 +148,7 @@ theorem fail1 (hfork : .shapella ≤ fork) (hok : isZero ok ≠ 0) (hsize : 32 �
 /-- After the top one-time key, a zero flag returns the word 0. -/
 theorem fail2 (hfork : .shapella ≤ fork) (hok : isZero ok ≠ 0) (hsize : 32 ≤ size)
     (hgas : 40 ≤ gas) :
-    Spec fork (Known CODE message 0x2c91 [ok, h, p, T, Pw, d, root, m1] size facts gas
+    Spec fork (Known CODE message 0x2c90 [ok, h, p, T, Pw, d, root, m1] size facts gas
         state substate returnData)
       (fun evm => Answer state (some 0) evm ∧ evm.substate = substate) := by
   iterate 7 sp_stepK

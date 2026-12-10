@@ -28,12 +28,12 @@ theorem wots_seg_19 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x1eb3 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1eb2 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 18), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 19 :: cdWord message.data p (4 + 18 * 19) :: 0x1ee8 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 19 :: cdWord message.data p (4 + 18 * 19) :: 0x1ee7 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 19), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -49,11 +49,11 @@ theorem wots_round_19 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 19)) ≤ budget) :
-    Hoare fork (WotsPre message 0x1eae (endWord data Q dg p 18)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 18) Q P8 W
+    Hoare fork (WotsPre message 0x1ead (endWord data Q dg p 18)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 18) Q P8 W
         (ends data Q dg p 18) budget state substate returnData)
-      (WotsPre message 0x1ee8 (endWord data Q dg p 19)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 19) Q P8 W (ends data Q dg p 19)
+      (WotsPre message 0x1ee7 (endWord data Q dg p 19)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 19) Q P8 W (ends data Q dg p 19)
         (budget - (51 + chainGas (digit (dShift dg 19)))) state substate
         returnData) := by
   subst hdata
@@ -64,7 +64,7 @@ theorem wots_round_19 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x1eb2) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x1eb1) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -83,12 +83,12 @@ theorem wots_seg_20 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x1eed (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1eec (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 19), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 20 :: cdWord message.data p (4 + 18 * 20) :: 0x1f22 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 20 :: cdWord message.data p (4 + 18 * 20) :: 0x1f21 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 20), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -104,11 +104,11 @@ theorem wots_round_20 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 20)) ≤ budget) :
-    Hoare fork (WotsPre message 0x1ee8 (endWord data Q dg p 19)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 19) Q P8 W
+    Hoare fork (WotsPre message 0x1ee7 (endWord data Q dg p 19)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 19) Q P8 W
         (ends data Q dg p 19) budget state substate returnData)
-      (WotsPre message 0x1f22 (endWord data Q dg p 20)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 20) Q P8 W (ends data Q dg p 20)
+      (WotsPre message 0x1f21 (endWord data Q dg p 20)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 20) Q P8 W (ends data Q dg p 20)
         (budget - (51 + chainGas (digit (dShift dg 20)))) state substate
         returnData) := by
   subst hdata
@@ -119,7 +119,7 @@ theorem wots_round_20 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x1eec) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x1eeb) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -138,12 +138,12 @@ theorem wots_seg_21 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x1f27 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1f26 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 20), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 21 :: cdWord message.data p (4 + 18 * 21) :: 0x1f5c ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 21 :: cdWord message.data p (4 + 18 * 21) :: 0x1f5b ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 21), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -159,11 +159,11 @@ theorem wots_round_21 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 21)) ≤ budget) :
-    Hoare fork (WotsPre message 0x1f22 (endWord data Q dg p 20)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 20) Q P8 W
+    Hoare fork (WotsPre message 0x1f21 (endWord data Q dg p 20)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 20) Q P8 W
         (ends data Q dg p 20) budget state substate returnData)
-      (WotsPre message 0x1f5c (endWord data Q dg p 21)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 21) Q P8 W (ends data Q dg p 21)
+      (WotsPre message 0x1f5b (endWord data Q dg p 21)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 21) Q P8 W (ends data Q dg p 21)
         (budget - (51 + chainGas (digit (dShift dg 21)))) state substate
         returnData) := by
   subst hdata
@@ -174,7 +174,7 @@ theorem wots_round_21 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x1f26) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x1f25) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -193,12 +193,12 @@ theorem wots_seg_22 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x1f61 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1f60 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 21), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 22 :: cdWord message.data p (4 + 18 * 22) :: 0x1f96 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 22 :: cdWord message.data p (4 + 18 * 22) :: 0x1f95 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 22), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -214,11 +214,11 @@ theorem wots_round_22 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 22)) ≤ budget) :
-    Hoare fork (WotsPre message 0x1f5c (endWord data Q dg p 21)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 21) Q P8 W
+    Hoare fork (WotsPre message 0x1f5b (endWord data Q dg p 21)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 21) Q P8 W
         (ends data Q dg p 21) budget state substate returnData)
-      (WotsPre message 0x1f96 (endWord data Q dg p 22)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 22) Q P8 W (ends data Q dg p 22)
+      (WotsPre message 0x1f95 (endWord data Q dg p 22)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 22) Q P8 W (ends data Q dg p 22)
         (budget - (51 + chainGas (digit (dShift dg 22)))) state substate
         returnData) := by
   subst hdata
@@ -229,7 +229,7 @@ theorem wots_round_22 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x1f60) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x1f5f) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -248,12 +248,12 @@ theorem wots_seg_23 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x1f9b (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1f9a (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 22), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 23 :: cdWord message.data p (4 + 18 * 23) :: 0x1fd0 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 23 :: cdWord message.data p (4 + 18 * 23) :: 0x1fcf ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 23), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -269,11 +269,11 @@ theorem wots_round_23 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 23)) ≤ budget) :
-    Hoare fork (WotsPre message 0x1f96 (endWord data Q dg p 22)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 22) Q P8 W
+    Hoare fork (WotsPre message 0x1f95 (endWord data Q dg p 22)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 22) Q P8 W
         (ends data Q dg p 22) budget state substate returnData)
-      (WotsPre message 0x1fd0 (endWord data Q dg p 23)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 23) Q P8 W (ends data Q dg p 23)
+      (WotsPre message 0x1fcf (endWord data Q dg p 23)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 23) Q P8 W (ends data Q dg p 23)
         (budget - (51 + chainGas (digit (dShift dg 23)))) state substate
         returnData) := by
   subst hdata
@@ -284,7 +284,7 @@ theorem wots_round_23 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x1f9a) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x1f99) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -303,12 +303,12 @@ theorem wots_seg_24 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x1fd5 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1fd4 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 23), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 24 :: cdWord message.data p (4 + 18 * 24) :: 0x200a ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 24 :: cdWord message.data p (4 + 18 * 24) :: 0x2009 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 24), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -324,11 +324,11 @@ theorem wots_round_24 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 24)) ≤ budget) :
-    Hoare fork (WotsPre message 0x1fd0 (endWord data Q dg p 23)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 23) Q P8 W
+    Hoare fork (WotsPre message 0x1fcf (endWord data Q dg p 23)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 23) Q P8 W
         (ends data Q dg p 23) budget state substate returnData)
-      (WotsPre message 0x200a (endWord data Q dg p 24)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 24) Q P8 W (ends data Q dg p 24)
+      (WotsPre message 0x2009 (endWord data Q dg p 24)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 24) Q P8 W (ends data Q dg p 24)
         (budget - (51 + chainGas (digit (dShift dg 24)))) state substate
         returnData) := by
   subst hdata
@@ -339,7 +339,7 @@ theorem wots_round_24 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x1fd4) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x1fd3) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -358,12 +358,12 @@ theorem wots_seg_25 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x200f (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x200e (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 24), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 25 :: cdWord message.data p (4 + 18 * 25) :: 0x2044 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 25 :: cdWord message.data p (4 + 18 * 25) :: 0x2043 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 25), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -379,11 +379,11 @@ theorem wots_round_25 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 25)) ≤ budget) :
-    Hoare fork (WotsPre message 0x200a (endWord data Q dg p 24)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 24) Q P8 W
+    Hoare fork (WotsPre message 0x2009 (endWord data Q dg p 24)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 24) Q P8 W
         (ends data Q dg p 24) budget state substate returnData)
-      (WotsPre message 0x2044 (endWord data Q dg p 25)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 25) Q P8 W (ends data Q dg p 25)
+      (WotsPre message 0x2043 (endWord data Q dg p 25)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 25) Q P8 W (ends data Q dg p 25)
         (budget - (51 + chainGas (digit (dShift dg 25)))) state substate
         returnData) := by
   subst hdata
@@ -394,7 +394,7 @@ theorem wots_round_25 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x200e) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x200d) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -413,12 +413,12 @@ theorem wots_seg_26 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x2049 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x2048 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 25), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 26 :: cdWord message.data p (4 + 18 * 26) :: 0x207e ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 26 :: cdWord message.data p (4 + 18 * 26) :: 0x207d ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 26), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -434,11 +434,11 @@ theorem wots_round_26 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 26)) ≤ budget) :
-    Hoare fork (WotsPre message 0x2044 (endWord data Q dg p 25)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 25) Q P8 W
+    Hoare fork (WotsPre message 0x2043 (endWord data Q dg p 25)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 25) Q P8 W
         (ends data Q dg p 25) budget state substate returnData)
-      (WotsPre message 0x207e (endWord data Q dg p 26)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 26) Q P8 W (ends data Q dg p 26)
+      (WotsPre message 0x207d (endWord data Q dg p 26)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 26) Q P8 W (ends data Q dg p 26)
         (budget - (51 + chainGas (digit (dShift dg 26)))) state substate
         returnData) := by
   subst hdata
@@ -449,7 +449,7 @@ theorem wots_round_26 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2048) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x2047) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -468,12 +468,12 @@ theorem wots_seg_27 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x2083 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x2082 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 26), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 27 :: cdWord message.data p (4 + 18 * 27) :: 0x20b8 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 27 :: cdWord message.data p (4 + 18 * 27) :: 0x20b7 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 27), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -489,11 +489,11 @@ theorem wots_round_27 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 27)) ≤ budget) :
-    Hoare fork (WotsPre message 0x207e (endWord data Q dg p 26)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 26) Q P8 W
+    Hoare fork (WotsPre message 0x207d (endWord data Q dg p 26)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 26) Q P8 W
         (ends data Q dg p 26) budget state substate returnData)
-      (WotsPre message 0x20b8 (endWord data Q dg p 27)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 27) Q P8 W (ends data Q dg p 27)
+      (WotsPre message 0x20b7 (endWord data Q dg p 27)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 27) Q P8 W (ends data Q dg p 27)
         (budget - (51 + chainGas (digit (dShift dg 27)))) state substate
         returnData) := by
   subst hdata
@@ -504,7 +504,7 @@ theorem wots_round_27 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2082) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x2081) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -523,12 +523,12 @@ theorem wots_seg_28 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x20bd (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x20bc (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 27), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 28 :: cdWord message.data p (4 + 18 * 28) :: 0x20f2 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 28 :: cdWord message.data p (4 + 18 * 28) :: 0x20f1 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 28), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -544,11 +544,11 @@ theorem wots_round_28 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 28)) ≤ budget) :
-    Hoare fork (WotsPre message 0x20b8 (endWord data Q dg p 27)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 27) Q P8 W
+    Hoare fork (WotsPre message 0x20b7 (endWord data Q dg p 27)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 27) Q P8 W
         (ends data Q dg p 27) budget state substate returnData)
-      (WotsPre message 0x20f2 (endWord data Q dg p 28)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 28) Q P8 W (ends data Q dg p 28)
+      (WotsPre message 0x20f1 (endWord data Q dg p 28)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 28) Q P8 W (ends data Q dg p 28)
         (budget - (51 + chainGas (digit (dShift dg 28)))) state substate
         returnData) := by
   subst hdata
@@ -559,7 +559,7 @@ theorem wots_round_28 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x20bc) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x20bb) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -578,12 +578,12 @@ theorem wots_seg_29 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x20f7 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x20f6 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 28), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 29 :: cdWord message.data p (4 + 18 * 29) :: 0x212c ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 29 :: cdWord message.data p (4 + 18 * 29) :: 0x212b ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 29), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -599,11 +599,11 @@ theorem wots_round_29 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 29)) ≤ budget) :
-    Hoare fork (WotsPre message 0x20f2 (endWord data Q dg p 28)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 28) Q P8 W
+    Hoare fork (WotsPre message 0x20f1 (endWord data Q dg p 28)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 28) Q P8 W
         (ends data Q dg p 28) budget state substate returnData)
-      (WotsPre message 0x212c (endWord data Q dg p 29)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 29) Q P8 W (ends data Q dg p 29)
+      (WotsPre message 0x212b (endWord data Q dg p 29)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 29) Q P8 W (ends data Q dg p 29)
         (budget - (51 + chainGas (digit (dShift dg 29)))) state substate
         returnData) := by
   subst hdata
@@ -614,7 +614,7 @@ theorem wots_round_29 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x20f6) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x20f5) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -633,12 +633,12 @@ theorem wots_seg_30 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x2131 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x2130 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 29), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 30 :: cdWord message.data p (4 + 18 * 30) :: 0x2166 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 30 :: cdWord message.data p (4 + 18 * 30) :: 0x2165 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 30), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -654,11 +654,11 @@ theorem wots_round_30 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 30)) ≤ budget) :
-    Hoare fork (WotsPre message 0x212c (endWord data Q dg p 29)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 29) Q P8 W
+    Hoare fork (WotsPre message 0x212b (endWord data Q dg p 29)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 29) Q P8 W
         (ends data Q dg p 29) budget state substate returnData)
-      (WotsPre message 0x2166 (endWord data Q dg p 30)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 30) Q P8 W (ends data Q dg p 30)
+      (WotsPre message 0x2165 (endWord data Q dg p 30)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 30) Q P8 W (ends data Q dg p 30)
         (budget - (51 + chainGas (digit (dShift dg 30)))) state substate
         returnData) := by
   subst hdata
@@ -669,7 +669,7 @@ theorem wots_round_30 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2130) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x212f) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -688,12 +688,12 @@ theorem wots_seg_31 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x216b (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x216a (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 30), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 31 :: cdWord message.data p (4 + 18 * 31) :: 0x21a0 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 31 :: cdWord message.data p (4 + 18 * 31) :: 0x219f ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 31), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -709,11 +709,11 @@ theorem wots_round_31 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 31)) ≤ budget) :
-    Hoare fork (WotsPre message 0x2166 (endWord data Q dg p 30)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 30) Q P8 W
+    Hoare fork (WotsPre message 0x2165 (endWord data Q dg p 30)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 30) Q P8 W
         (ends data Q dg p 30) budget state substate returnData)
-      (WotsPre message 0x21a0 (endWord data Q dg p 31)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 31) Q P8 W (ends data Q dg p 31)
+      (WotsPre message 0x219f (endWord data Q dg p 31)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 31) Q P8 W (ends data Q dg p 31)
         (budget - (51 + chainGas (digit (dShift dg 31)))) state substate
         returnData) := by
   subst hdata
@@ -724,7 +724,7 @@ theorem wots_round_31 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x216a) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x2169) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -743,12 +743,12 @@ theorem wots_seg_32 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x21a5 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x21a4 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 31), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 32 :: cdWord message.data p (4 + 18 * 32) :: 0x21da ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 32 :: cdWord message.data p (4 + 18 * 32) :: 0x21d9 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 32), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -764,11 +764,11 @@ theorem wots_round_32 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 32)) ≤ budget) :
-    Hoare fork (WotsPre message 0x21a0 (endWord data Q dg p 31)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 31) Q P8 W
+    Hoare fork (WotsPre message 0x219f (endWord data Q dg p 31)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 31) Q P8 W
         (ends data Q dg p 31) budget state substate returnData)
-      (WotsPre message 0x21da (endWord data Q dg p 32)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 32) Q P8 W (ends data Q dg p 32)
+      (WotsPre message 0x21d9 (endWord data Q dg p 32)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 32) Q P8 W (ends data Q dg p 32)
         (budget - (51 + chainGas (digit (dShift dg 32)))) state substate
         returnData) := by
   subst hdata
@@ -779,7 +779,7 @@ theorem wots_round_32 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x21a4) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x21a3) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -798,12 +798,12 @@ theorem wots_seg_33 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x21df (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x21de (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 32), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 33 :: cdWord message.data p (4 + 18 * 33) :: 0x2214 ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 33 :: cdWord message.data p (4 + 18 * 33) :: 0x2213 ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 33), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -819,11 +819,11 @@ theorem wots_round_33 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 33)) ≤ budget) :
-    Hoare fork (WotsPre message 0x21da (endWord data Q dg p 32)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 32) Q P8 W
+    Hoare fork (WotsPre message 0x21d9 (endWord data Q dg p 32)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 32) Q P8 W
         (ends data Q dg p 32) budget state substate returnData)
-      (WotsPre message 0x2214 (endWord data Q dg p 33)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 33) Q P8 W (ends data Q dg p 33)
+      (WotsPre message 0x2213 (endWord data Q dg p 33)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 33) Q P8 W (ends data Q dg p 33)
         (budget - (51 + chainGas (digit (dShift dg 33)))) state substate
         returnData) := by
   subst hdata
@@ -834,7 +834,7 @@ theorem wots_round_33 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x21de) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x21dd) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -853,12 +853,12 @@ theorem wots_seg_34 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 44 ≤ gas) :
-    Hoare fork (Known CODE message 0x2219 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x2218 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 33), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 34 :: cdWord message.data p (4 + 18 * 34) :: 0x224e ::
-          p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+      (Known CODE message 0x375
+        (dShift dg 34 :: cdWord message.data p (4 + 18 * 34) :: 0x224d ::
+          p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 34), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 44) state substate returnData) := by
   iterate 13 sp_stepK [hQ]
@@ -874,11 +874,11 @@ theorem wots_round_34 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 51 + chainGas (digit (dShift dg 34)) ≤ budget) :
-    Hoare fork (WotsPre message 0x2214 (endWord data Q dg p 33)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 33) Q P8 W
+    Hoare fork (WotsPre message 0x2213 (endWord data Q dg p 33)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 33) Q P8 W
         (ends data Q dg p 33) budget state substate returnData)
-      (WotsPre message 0x224e (endWord data Q dg p 34)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 34) Q P8 W (ends data Q dg p 34)
+      (WotsPre message 0x224d (endWord data Q dg p 34)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 34) Q P8 W (ends data Q dg p 34)
         (budget - (51 + chainGas (digit (dShift dg 34)))) state substate
         returnData) := by
   subst hdata
@@ -889,7 +889,7 @@ theorem wots_round_34 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2218) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x2217) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 44) (fun size gas hs hg =>
@@ -908,11 +908,11 @@ theorem wots_seg_35 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}
     (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 35 ≤ gas) :
-    Hoare fork (Known CODE message 0x2253 (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x2252 (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(0, chainA Q 34), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state
         substate returnData)
-      (Known CODE message 0x376
-        (dShift dg 35 :: cdWord message.data p (4 + 18 * 35) :: 0x2281 ::
+      (Known CODE message 0x375
+        (dShift dg 35 :: cdWord message.data p (4 + 18 * 35) :: 0x2280 ::
           ok :: ret :: rest) size
         [(0, chainA Q 35), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]
         (gas - 35) state substate returnData) := by
@@ -929,10 +929,10 @@ theorem wots_round_35 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : 42 + chainGas (digit (dShift dg 35)) ≤ budget) :
-    Hoare fork (WotsPre message 0x224e (endWord data Q dg p 34)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 34) Q P8 W
+    Hoare fork (WotsPre message 0x224d (endWord data Q dg p 34)
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 34) Q P8 W
         (ends data Q dg p 34) budget state substate returnData)
-      (WotsPre message 0x2281 (endWord data Q dg p 35)
+      (WotsPre message 0x2280 (endWord data Q dg p 35)
         (ok :: ret :: rest) (chainA Q 35) Q P8 W (ends data Q dg p 35)
         (budget - (42 + chainGas (digit (dShift dg 35)))) state substate
         returnData) := by
@@ -944,7 +944,7 @@ theorem wots_round_35 (hfork : .shapella ≤ fork) {dg p ok ret : U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2252) (by sp_code) (by sp_code)
+  refine Triple.seq (storeEnd (pc := 0x2251) (by sp_code) (by sp_code)
     (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)
     (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 35) (fun size gas hs hg =>

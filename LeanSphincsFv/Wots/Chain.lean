@@ -6,7 +6,7 @@ public import LeanSphincsFv.Wots.ChainSpec
 /-!
 # The chain subroutine
 
-- From 0x376, the code runs the chain from the digit of `d` to 15, and returns its end.
+- From 0x375, the code runs the chain from the digit of `d` to 15, and returns its end.
 - Memory from 0 holds `P`, then the first 21 bytes of the address of the chain.
 - The other facts lie apart from 0x27 to 0x48, which the subroutine writes.
 -/
@@ -47,7 +47,7 @@ theorem chain (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256} {
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : chainGas (digit d) ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (chainWord A d v :: rest) size ((0, A) :: F)
         (gas - chainGas (digit d)) state substate returnData) :=

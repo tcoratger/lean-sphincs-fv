@@ -24,7 +24,7 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open EthLib.Execution.Blocks.SystemContract (Answer)
 
-/-- A sound upper bound on the gas of every path of the code: 148,015.
+/-- A sound upper bound on the gas of every path of the code: 148,012.
 
 It is the sum of two parts:
 

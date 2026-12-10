@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "LeanSphincsFv/Wots"
 
 # The return point of chain 0 and the address of the chain subroutine.
-FIRST_RETURN = 0x1AAE
-CHAIN = 0x376
+FIRST_RETURN = 0x1AAD
+CHAIN = 0x375
 # Round `i` stores the end of chain `i - 1`, writes the index `i` at 0x23 and runs chain `i`.
 ROUNDS = 35
 # Rounds per file of lemmas.
@@ -96,7 +96,7 @@ variable {{fork : Fork}} {{message : Message fork}} {{state : TransactionState}}
 
 def stack(i: int) -> str:
     """The stack under the return address during round `i`."""
-    return "p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest"
+    return "p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest"
 
 
 def after(i: int) -> str:
@@ -107,7 +107,7 @@ def after(i: int) -> str:
 def seg_lemma(r: dict) -> str:
     """The lemma of the segment of round `i`: from after the store to the call of chain `i`."""
     i = r["i"]
-    ret = "0x2281" if i == ROUNDS else f"{r['next']:#x}"
+    ret = "0x2280" if i == ROUNDS else f"{r['next']:#x}"
     return (
         f"/-- Round {i}: the index of chain {i} at 0x23, then the call of the chain. -/\n"
         f"theorem wots_seg_{i} (hfork : .shapella ≤ fork) {{dg p ok ret : U256}}\n"
@@ -117,7 +117,7 @@ def seg_lemma(r: dict) -> str:
         f"    Hoare fork (Known CODE message {r['seg']:#x} ({stack(i)}) size\n"
         f"        [(0, chainA Q {i - 1}), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state\n"
         "        substate returnData)\n"
-        "      (Known CODE message 0x376\n"
+        "      (Known CODE message 0x375\n"
         f"        (dShift dg {i} :: cdWord message.data p (4 + 18 * {i}) :: {ret} ::\n"
         f"          {after(i)}) size\n"
         f"        [(0, chainA Q {i}), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]\n"
@@ -134,7 +134,7 @@ def seg_lemma(r: dict) -> str:
 def round_lemma(r: dict) -> str:
     """The lemma of round `i`: from the return of chain `i - 1` to the return of chain `i`."""
     i = r["i"]
-    nxt = 0x2281 if i == ROUNDS else r["next"]
+    nxt = 0x2280 if i == ROUNDS else r["next"]
     cost = 4 + 3 + r["gas"]
     bound = 990
     return (
@@ -189,7 +189,7 @@ def render_all(rs: list[dict]) -> str:
     """The file of the gas of every round, and of the rounds by their number."""
     text = HEADER.format(imports="Rounds0\npublic import LeanSphincsFv.Wots.Rounds1",
                          title="The rounds of the one-time key subroutine, by their number")
-    pcs = ", ".join(f"{r['ret']:#x}" for r in rs) + ", 0x2281"
+    pcs = ", ".join(f"{r['ret']:#x}" for r in rs) + ", 0x2280"
     gases = ", ".join(str(4 + 3 + r["gas"]) for r in rs)
     text += (
         "/-- The return points of the 36 calls of the chain subroutine. -/\n"
@@ -207,10 +207,10 @@ def render_all(rs: list[dict]) -> str:
         "    (hW : W.size = 32) (hrest : rest.length ≤ 990)\n"
         "    (hb : roundGas i + chainGas (digit (dShift dg i)) ≤ budget) :\n"
         "    Hoare fork (WotsPre message (retPc (i - 1)) (endWord data Q dg p (i - 1))\n"
-        "        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q (i - 1)) Q P8 W\n"
+        "        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q (i - 1)) Q P8 W\n"
         "        (ends data Q dg p (i - 1)) budget state substate returnData)\n"
         "      (WotsPre message (retPc i) (endWord data Q dg p i)\n"
-        "        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q i) Q P8 W\n"
+        "        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q i) Q P8 W\n"
         "        (ends data Q dg p i) (budget - (roundGas i + chainGas (digit (dShift dg i))))\n"
         "        state substate returnData) := by\n"
         "  match i, h1, h34 with\n"

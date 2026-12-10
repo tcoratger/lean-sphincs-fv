@@ -12,8 +12,8 @@ OUTPUT = ROOT / "LeanSphincsFv/Body/ForsCalls.lean"
 PHASE = ROOT / "LeanSphincsFv/Body/ForsPhase.lean"
 
 # The return points of the 16 calls of `fors`, in order.
-RETS = [0x29D5, 0x29F1, 0x2A0E, 0x2A2B, 0x2A48, 0x2A65, 0x2A82, 0x2A9F, 0x2ABD, 0x2ADB, 0x2AF9,
-        0x2B17, 0x2B35, 0x2B53, 0x2B71, 0x2B8C]
+RETS = [0x29D4, 0x29F0, 0x2A0D, 0x2A2A, 0x2A47, 0x2A64, 0x2A81, 0x2A9E, 0x2ABC, 0x2ADA, 0x2AF8,
+        0x2B16, 0x2B34, 0x2B52, 0x2B70, 0x2B8B]
 # JUMPDEST and PUSH of the position of the root, before its MSTORE.
 RET_GAS = 1 + 3
 # The calls of trees 1 to 14: 13 pushes and stack operations, then JUMP.
@@ -21,8 +21,8 @@ CALL_GAS = 13 * 3 + 8
 # The call of tree 15 returns to the point that the stack already holds.
 LAST_CALL_GAS = 12 * 3 + 8
 
-S0 = "11148#256 :: B0 :: 11169#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
-S0_TAIL = "B0 :: 11169#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
+S0 = "11147#256 :: B0 :: 11168#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
+S0_TAIL = "B0 :: 11168#256 :: A0 :: p :: T :: Pw :: d :: root :: m1 :: []"
 
 
 def wrap(text: str) -> str:
@@ -110,7 +110,7 @@ def render(code: bytes) -> str:
             f"theorem forsCall_{c} (hfork : .shapella ≤ fork) (hgas : {gas} ≤ gas) :\n"
             f"    Hoare fork (Known CODE message {start} (F :: {S0}) size facts gas state\n"
             f"        substate returnData)\n"
-            f"      (Known CODE message 0xaa ({target}) size facts (gas - {gas}) state\n"
+            f"      (Known CODE message 0xa9 ({target}) size facts (gas - {gas}) state\n"
             f"        substate returnData) := by\n"
             f"  iterate {steps} sp_stepK\n"
             f"  exact Triple.of_imp fun _ h => h\n\n"
@@ -120,9 +120,9 @@ def render(code: bytes) -> str:
 
 
 def render_phase(code: bytes) -> str:
-    s0 = ("11148#256 :: leafWord0 Pw d :: 11169#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw "
+    s0 = ("11147#256 :: leafWord0 Pw d :: 11168#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw "
           ":: d :: root :: m1 :: []")
-    s0_tail = ("leafWord0 Pw d :: 11169#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw :: d :: "
+    s0_tail = ("leafWord0 Pw d :: 11168#256 :: treeWord0 Pw d :: p :: tailWord Pw :: Pw :: d :: "
                "root :: m1 :: []")
     gs = [CALL_GAS] * 14 + [LAST_CALL_GAS, 0]
 
@@ -155,16 +155,16 @@ def render_phase(code: bytes) -> str:
         ht = "(toNat_tword0 d)" if c == 0 else f"(toNat_tword d (c := {c}) (by decide) (by decide))"
         if c < 15:
             nxt = f"(fun _ _ _ hg => forsCall_{c + 1} hfork hg)"
-            post_pc, post = "0xaa", frame(c + 1)
+            post_pc, post = "0xa9", frame(c + 1)
         else:
             nxt = "(fun _ _ _ _ => Triple.of_imp fun _ h => by rw [Nat.sub_zero]; exact h)"
-            post_pc, post = "0x2b91", s0_tail
+            post_pc, post = "0x2b90", s0_tail
         g = gs[c]
         out.append(
             f"/-- FORS round {c}. -/\n"
             f"theorem forsRound_{c} (hfork : .shapella ≤ fork) (hp : p.toNat + 5646 < 2 ^ 64)\n"
             f"    (hgas : FORS_GAS + {RET_GAS} + 3 + {g} ≤ budget) :\n"
-            f"    Hoare fork (ForsAt message 0xaa ({frame(c)}) Pw d p {c} budget state substate\n"
+            f"    Hoare fork (ForsAt message 0xa9 ({frame(c)}) Pw d p {c} budget state substate\n"
             f"        returnData)\n"
             f"      (ForsAt message {post_pc} ({post}) Pw d p {c + 1}\n"
             f"        (budget - (FORS_GAS + {RET_GAS} + 3 + {g})) state substate returnData) :=\n"
@@ -183,9 +183,9 @@ def render_phase(code: bytes) -> str:
         "/-- The 16 FORS rounds, from the call of tree 0 to the store of the root of tree 15. -/\n"
         "theorem forsPhase (hfork : .shapella ≤ fork) (hp : p.toNat + 5646 < 2 ^ 64)\n"
         "    (hgas : FORS_PHASE_GAS ≤ budget) :\n"
-        f"    Hoare fork (ForsAt message 0xaa ({frame(0)}) Pw d p 0 budget state substate\n"
+        f"    Hoare fork (ForsAt message 0xa9 ({frame(0)}) Pw d p 0 budget state substate\n"
         "        returnData)\n"
-        f"      (ForsAt message 0x2b91 ({s0_tail}) Pw d p 16\n"
+        f"      (ForsAt message 0x2b90 ({s0_tail}) Pw d p 16\n"
         "        (budget - FORS_PHASE_GAS) state substate returnData) := by\n"
         "  unfold FORS_PHASE_GAS at hgas ⊢\n"
     )

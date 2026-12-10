@@ -5,7 +5,7 @@ public import LeanSphincsFv.Wots.Loop
 /-!
 # The one-time key subroutine, from its entry to its return
 
-- From 0x19f2, the subroutine returns the flag of the digit sum and the hash of the public key.
+- From 0x19f1, the subroutine returns the flag of the digit sum and the hash of the public key.
 -/
 
 @[expose] public section
@@ -34,7 +34,7 @@ theorem wots_grown (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : Li
     {Pw : U256} {budget : Nat} (hrest : rest.length ≤ 990)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hb : wotsGas (callDigits message Pw base M p) ≤ budget) :
-    Hoare fork (Grown CODE message 0x19f2 (M :: p :: base :: ret :: rest) 0xa0 WOTS_TOP
+    Hoare fork (Grown CODE message 0x19f1 (M :: p :: base :: ret :: rest) 0xa0 WOTS_TOP
         [(0, P8 Pw), (0x60, P8 Pw)] budget state substate returnData)
       (Grown CODE message ret.toNat
         (okWord (callDigits message Pw base M p) ::

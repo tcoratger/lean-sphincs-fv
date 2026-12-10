@@ -88,8 +88,8 @@ theorem run_verifyLayer_calldata (data : ByteArray) (P M : List UInt8) (index la
 theorem layer2 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts) (hgas : WOTS_GAS + TOP_GAS ≤ budget) :
-    Spec fork (Grown CODE message 0x19f2 [M, add p 4670#256, leafWord2 (tailWord Pw) d,
-        11409#256, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP facts budget state substate
+    Spec fork (Grown CODE message 0x19f1 [M, add p 4670#256, leafWord2 (tailWord Pw) d,
+        11408#256, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP facts budget state substate
         returnData)
       (fun evm => Answer state (some (topWord (run (Spec.verifyLayer (PL Pw) (idx d) 2
         ((wordBytes M).data.toList.take 18) (bufferRead message.data (p.toNat + 4670) 976)))
@@ -162,8 +162,8 @@ def MID_GAS : Nat := 88 + PATH5_GAS + 54
 theorem layer1 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : Nat}
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts) (hgas : WOTS_GAS + MID_GAS + WOTS_GAS + TOP_GAS ≤ budget) :
-    Spec fork (Grown CODE message 0x19f2 [M, add p 3928#256, leafWord1 (tailWord Pw) d,
-        11294#256, treeWord1 (tailWord Pw) d, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP
+    Spec fork (Grown CODE message 0x19f1 [M, add p 3928#256, leafWord1 (tailWord Pw) d,
+        11293#256, treeWord1 (tailWord Pw) d, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP
         facts budget state substate returnData)
       (fun evm => Answer state (some (layerWord (run (Spec.verifyLayer (PL Pw) (idx d) 1
         ((wordBytes M).data.toList.take 18) (bufferRead message.data (p.toNat + 3928) 742)))
@@ -230,7 +230,7 @@ theorem layer0 (hfork : .shapella ≤ fork) {Pw d p root m1 M : U256} {budget : 
     {facts : List (Nat × ByteArray)} (hp : p.toNat + 5646 < 2 ^ 64) (h0 : (0, P8 Pw) ∈ facts)
     (h60 : (0x60, P8 Pw) ∈ facts)
     (hgas : WOTS_GAS + BOT_GAS + WOTS_GAS + MID_GAS + WOTS_GAS + TOP_GAS ≤ budget) :
-    Spec fork (Grown CODE message 0x19f2 [M, add p 3186#256, leafWord0 Pw d, 11169#256,
+    Spec fork (Grown CODE message 0x19f1 [M, add p 3186#256, leafWord0 Pw d, 11168#256,
         treeWord0 Pw d, p, tailWord Pw, Pw, d, root, m1] 0xa0 WOTS_TOP facts budget state
         substate returnData)
       (fun evm => Answer state (some (layerWord (run (Spec.verifyLayer (PL Pw) (idx d) 0

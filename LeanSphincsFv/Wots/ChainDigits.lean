@@ -33,15 +33,15 @@ theorem chain_0 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 0) (hgas : 1053 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 0 15 v :: rest) size ((0, A) :: F)
         (gas - 1053) state substate returnData) := by
   iterate 30 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (hashStep0 (pc := 0x178b) (by unfold StepAt0 TailAt; decide +kernel)
+  refine Triple.seq (hashStep0 (pc := 0x178a) (by unfold StepAt0 TailAt; decide +kernel)
     hfork hA hF hsize (by simp; omega) (by omega)) ?_
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 14 1 0x1796 (stepWord A 0 v) _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 14 1 0x1795 (stepWord A 0 v) _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -56,13 +56,13 @@ theorem chain_1 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 1) (hgas : 991 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 1 14 v :: rest) size ((0, A) :: F)
         (gas - 991) state substate returnData) := by
   iterate 29 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 14 1 0x152e v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 14 1 0x152d v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -75,13 +75,13 @@ theorem chain_2 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 2) (hgas : 929 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 2 13 v :: rest) size ((0, A) :: F)
         (gas - 929) state substate returnData) := by
   iterate 29 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 13 2 0x12d6 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 13 2 0x12d5 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -94,13 +94,13 @@ theorem chain_3 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 3) (hgas : 866 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 3 12 v :: rest) size ((0, A) :: F)
         (gas - 866) state substate returnData) := by
   iterate 28 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 12 3 0x10cf v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 12 3 0x10ce v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -113,13 +113,13 @@ theorem chain_4 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 4) (hgas : 805 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 4 11 v :: rest) size ((0, A) :: F)
         (gas - 805) state substate returnData) := by
   iterate 29 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 11 4 0xea6 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 11 4 0xea5 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -132,13 +132,13 @@ theorem chain_5 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 5) (hgas : 742 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 5 10 v :: rest) size ((0, A) :: F)
         (gas - 742) state substate returnData) := by
   iterate 28 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 10 5 0xcf5 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 10 5 0xcf4 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -151,13 +151,13 @@ theorem chain_6 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 6) (hgas : 662 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 6 9 v :: rest) size ((0, A) :: F)
         (gas - 662) state substate returnData) := by
   iterate 24 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 9 6 0xb49 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 9 6 0xb48 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -170,13 +170,13 @@ theorem chain_7 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 7) (hgas : 596 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 7 8 v :: rest) size ((0, A) :: F)
         (gas - 596) state substate returnData) := by
   iterate 23 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 8 7 0x99f v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 8 7 0x99e v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -189,13 +189,13 @@ theorem chain_8 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 8) (hgas : 533 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 8 7 v :: rest) size ((0, A) :: F)
         (gas - 533) state substate returnData) := by
   iterate 22 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 7 8 0x86f v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 7 8 0x86e v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -208,13 +208,13 @@ theorem chain_9 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 9) (hgas : 471 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 9 6 v :: rest) size ((0, A) :: F)
         (gas - 471) state substate returnData) := by
   iterate 22 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 6 9 0x744 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 6 9 0x743 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -227,13 +227,13 @@ theorem chain_10 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 10) (hgas : 408 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 10 5 v :: rest) size ((0, A) :: F)
         (gas - 408) state substate returnData) := by
   iterate 21 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 5 10 0x66a v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 5 10 0x669 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -246,13 +246,13 @@ theorem chain_11 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 11) (hgas : 348 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 11 4 v :: rest) size ((0, A) :: F)
         (gas - 348) state substate returnData) := by
   iterate 23 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 4 11 0x547 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 4 11 0x546 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -265,13 +265,13 @@ theorem chain_12 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 12) (hgas : 285 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 12 3 v :: rest) size ((0, A) :: F)
         (gas - 285) state substate returnData) := by
   iterate 22 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 3 12 0x4c3 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 3 12 0x4c2 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -284,13 +284,13 @@ theorem chain_13 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 13) (hgas : 205 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 13 2 v :: rest) size ((0, A) :: F)
         (gas - 205) state substate returnData) := by
   iterate 18 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 2 13 0x444 v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 2 13 0x443 v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -303,13 +303,13 @@ theorem chain_14 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 14) (hgas : 138 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 14 1 v :: rest) size ((0, A) :: F)
         (gas - 138) state substate returnData) := by
   iterate 16 sp_stepK [lessThan_digit, greaterThan_digit, hx, BitVec.reduceToNat, Nat.reducePow,
     Nat.reduceMod, Nat.reduceDiv, Nat.reduceLT, ↓reduceIte]
-  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 1 14 0x3ee v _
+  refine Triple.seq (ladderSteps hfork hA hF hsize (by simp; omega) 1 14 0x3ed v _
     (by unfold StepAt TailAt; decide +kernel) (by omega)) ?_
   sp_stepK
   sp_stepK
@@ -322,7 +322,7 @@ theorem chain_15 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 15) (hgas : 75 ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A 15 0 v :: rest) size ((0, A) :: F)
         (gas - 75) state substate returnData) := by
@@ -370,7 +370,7 @@ theorem chain_digit (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : chainGas (digit d) ≤ gas) :
-    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas
+    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas
         state substate returnData)
       (Known CODE message ret.toNat (ladder A (digit d) (15 - digit d) v :: rest) size
         ((0, A) :: F) (gas - chainGas (digit d)) state substate returnData) := by

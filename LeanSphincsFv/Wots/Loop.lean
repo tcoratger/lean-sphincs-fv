@@ -32,10 +32,10 @@ theorem wots_rounds (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : Li
     (hP8 : P8.size = 8) (hW : W.size = 32) (hrest : rest.length ≤ 990) :
     ∀ n, n ≤ 34 → ∀ budget, roundsGas dg n ≤ budget →
       Hoare fork (WotsPre message (retPc 0) (endWord data Q dg p 0)
-          (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q 0) Q P8 W
+          (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q 0) Q P8 W
           (ends data Q dg p 0) budget state substate returnData)
         (WotsPre message (retPc n) (endWord data Q dg p n)
-          (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q n) Q P8 W
+          (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q n) Q P8 W
           (ends data Q dg p n) (budget - roundsGas dg n) state substate returnData)
   | 0, _, budget, _ => Triple.of_imp fun _ h => h
   | n + 1, hn, budget, hb => by
@@ -68,7 +68,7 @@ theorem wots_final {h ok ret : U256} {rest : List U256}
     (hP8 : P8.size = 8) (hW : W.size = 32) (hE : E.size = 630) (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hb : 186 ≤ budget) :
-    Hoare fork (Grown CODE message 0x2281 (h :: ok :: ret :: rest) 0xa0 WOTS_TOP
+    Hoare fork (Grown CODE message 0x2280 (h :: ok :: ret :: rest) 0xa0 WOTS_TOP
         [(0, A), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] budget state substate returnData)
       (Grown CODE message ret.toNat
         (ok :: keccak (P8 ++ (W ++ (E ++ memoryReadBytes (wordBytes h) 0 18))) :: rest) 0xa0
@@ -81,7 +81,7 @@ theorem wots_final {h ok ret : U256} {rest : List U256}
     sp_stepK
     sp_stepK
     exact Triple.of_imp fun _ h => h) (by omega)) ?_
-  refine Triple.seq (storeEnd (pc := 0x2285) (by sp_code) (by sp_code) (by omega) (by omega) hP8
+  refine Triple.seq (storeEnd (pc := 0x2284) (by sp_code) (by sp_code) (by omega) (by omega) hP8
     hW (by rw [hE]) (by unfold WOTS_TOP; omega) (by omega)) ?_
   refine Triple.seq (Grown.lift (cost := 179) (fun size gas hs hg => by
     sp_stepK

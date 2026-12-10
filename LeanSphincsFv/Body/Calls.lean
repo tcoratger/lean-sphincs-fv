@@ -30,7 +30,7 @@ theorem wotsG (hfork : .shapella ≤ fork) {M pp base ret Pw : U256} {rest : Lis
     (h60 : (0x60, P8 Pw) ∈ facts) (hrest : rest.length ≤ 990)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : WOTS_GAS ≤ budget) :
-    Hoare fork (Grown CODE message 0x19f2 (M :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP facts
+    Hoare fork (Grown CODE message 0x19f1 (M :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP facts
         budget state substate returnData)
       (Grown CODE message ret.toNat
         (okWord (wotsDigits message.data Pw base M pp) :: wotsKey message.data Pw base M pp ::
@@ -68,7 +68,7 @@ theorem path5G (hfork : .shapella ≤ fork) {h0 e pp base ret Pw : U256} {rest :
     (he : e.toNat < 2 ^ 32) (hpp : pp.toNat < 2 ^ 64) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH5_GAS ≤ budget) :
-    Hoare fork (Grown CODE message 0x228e (h0 :: e :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP
+    Hoare fork (Grown CODE message 0x228d (h0 :: e :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP
         (layerFacts Pw) budget state substate returnData)
       (fun evm => ∃ r, (wordBytes r).data.toList.take 18 =
           run (Spec.climb (Spec.treeNode (PL Pw) layer tree) ((wordBytes h0).data.toList.take 18)
@@ -90,7 +90,7 @@ theorem path18G (hfork : .shapella ≤ fork) {h0 e pp base ret Pw : U256} {rest 
     (he : e.toNat < 2 ^ 32) (hpp : pp.toNat < 2 ^ 64) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : PATH18_GAS ≤ budget) :
-    Hoare fork (Grown CODE message 0x23ec (h0 :: e :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP
+    Hoare fork (Grown CODE message 0x23eb (h0 :: e :: pp :: base :: ret :: rest) 0xa0 WOTS_TOP
         (layerFacts Pw) budget state substate returnData)
       (fun evm => ∃ r, (wordBytes r).data.toList.take 18 =
           run (Spec.climb (Spec.treeNode (PL Pw) layer tree) ((wordBytes h0).data.toList.take 18)

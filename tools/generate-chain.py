@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "LeanSphincsFv/Wots/ChainDigits.lean"
 
 # The entry of the subroutine, the number of steps of a chain and the bytes of one step.
-ENTRY = 0x376
+ENTRY = 0x375
 STEPS = 15
 STEP_BYTES = 43
 STEP_GAS = 62
@@ -143,7 +143,7 @@ def lemma(x: int, ops: int, start: int, gas: int, push0: bool) -> str:
         "    (hrest : rest.length ≤ 1000)\n"
         "    (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)\n"
         f"    (hx : digit d = {x}) (hgas : {gas} ≤ gas) :\n"
-        "    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas\n"
+        "    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas\n"
         "        state substate returnData)\n"
         f"      (Known CODE message ret.toNat (ladder A {x} {steps} v :: rest) size ((0, A) :: F)\n"
         f"        (gas - {gas}) state substate returnData) := by\n"
@@ -188,7 +188,7 @@ def render(code: bytes) -> str:
         "    (hrest : rest.length ≤ 1000)\n"
         "    (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)\n"
         "    (hgas : chainGas (digit d) ≤ gas) :\n"
-        "    Hoare fork (Known CODE message 0x376 (d :: v :: ret :: rest) size ((0, A) :: F) gas\n"
+        "    Hoare fork (Known CODE message 0x375 (d :: v :: ret :: rest) size ((0, A) :: F) gas\n"
         "        state substate returnData)\n"
         "      (Known CODE message ret.toNat (ladder A (digit d) (15 - digit d) v :: rest) size\n"
         "        ((0, A) :: F) (gas - chainGas (digit d)) state substate returnData) := by\n"

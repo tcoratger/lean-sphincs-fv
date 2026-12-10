@@ -27,9 +27,9 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState}
 /-- The return points of the 36 calls of the chain subroutine. -/
 def RET_PCS : List Nat :=
   [
-    0x1aae, 0x1ae6, 0x1b1e, 0x1b56, 0x1b8e, 0x1bc6, 0x1bfe, 0x1c36, 0x1c6f, 0x1ca8, 0x1ce1, 0x1d1a,
-    0x1d53, 0x1d8c, 0x1dc6, 0x1e00, 0x1e3a, 0x1e74, 0x1eae, 0x1ee8, 0x1f22, 0x1f5c, 0x1f96, 0x1fd0,
-    0x200a, 0x2044, 0x207e, 0x20b8, 0x20f2, 0x212c, 0x2166, 0x21a0, 0x21da, 0x2214, 0x224e, 0x2281]
+    0x1aad, 0x1ae5, 0x1b1d, 0x1b55, 0x1b8d, 0x1bc5, 0x1bfd, 0x1c35, 0x1c6e, 0x1ca7, 0x1ce0, 0x1d19,
+    0x1d52, 0x1d8b, 0x1dc5, 0x1dff, 0x1e39, 0x1e73, 0x1ead, 0x1ee7, 0x1f21, 0x1f5b, 0x1f95, 0x1fcf,
+    0x2009, 0x2043, 0x207d, 0x20b7, 0x20f1, 0x212b, 0x2165, 0x219f, 0x21d9, 0x2213, 0x224d, 0x2280]
 
 /-- The return point of the call of chain `k`. -/
 def retPc (k : Nat) : Nat := RET_PCS.getD k 0
@@ -50,10 +50,10 @@ theorem wots_round (hfork : .shapella ≤ fork) {dg p ok ret : U256} {rest : Lis
     (hW : W.size = 32) (hrest : rest.length ≤ 990)
     (hb : roundGas i + chainGas (digit (dShift dg i)) ≤ budget) :
     Hoare fork (WotsPre message (retPc (i - 1)) (endWord data Q dg p (i - 1))
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q (i - 1)) Q P8 W
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q (i - 1)) Q P8 W
         (ends data Q dg p (i - 1)) budget state substate returnData)
       (WotsPre message (retPc i) (endWord data Q dg p i)
-        (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) (chainA Q i) Q P8 W
+        (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) (chainA Q i) Q P8 W
         (ends data Q dg p i) (budget - (roundGas i + chainGas (digit (dShift dg i))))
         state substate returnData) := by
   match i, h1, h34 with

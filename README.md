@@ -2,7 +2,7 @@
 
 This repository proves in Lean 4 that the EVM verifier of leanSPHINCS answers exactly what the scheme accepts.
 The verifier is `evm/src/LeanSphincs.sol` of [ethereum/lean-sphincs](https://github.com/ethereum/lean-sphincs).
-The proof is about its runtime bytecode, the 11,582 bytes that `forge build` produces, so the compiler is not trusted.
+The proof is about its runtime bytecode, the 11,581 bytes that `forge build` produces, so the compiler is not trusted.
 
 ## The theorem
 
@@ -11,7 +11,7 @@ Its hypotheses are:
 
 - the fork is Shanghai or a later one;
 - the calldata is shorter than `2 ^ 64` bytes;
-- the call has at least 148,015 gas.
+- the call has at least 148,012 gas.
 
 The caller, the value, the calldata, the static flag and the state are all free.
 From the first byte of the code, the call then stops, and:
@@ -27,7 +27,7 @@ The scheme is `Spec.verify` of lean-sphincs, on the key `P[0..18] ‖ root[0..18
 
 The gas is EthLib's one counter.
 From Glamsterdam, the theorem says nothing about the state gas meter of EIP-8037.
-The bound of 148,015 gas is sound but loose: each call of a subroutine is charged its most expensive path.
+The bound of 148,012 gas is sound but loose: each call of a subroutine is charged its most expensive path.
 
 ## Where each part comes from
 
@@ -51,8 +51,8 @@ The theorem `keccak256_eq` proves that the two give the same 32 bytes on every i
 The compiler kept the internal functions of the verifier as subroutines, so each one is proved once, for every caller:
 
 - `LeanSphincsFv/Steps.lean`, `Grown.lean`, `Bytes.lean`, `Run.lean` and `Lists.lean`: the step tactics and the lemmas on bytes, runs and lists that the three folders share;
-- `LeanSphincsFv/Tree/`: the FORS subroutine at `0xaa` and the two Merkle path subroutines at `0x228e` and `0x23ec`, from one lemma for a level at any height;
-- `LeanSphincsFv/Wots/`: the chain subroutine at `0x376`, at every digit, and the one-time key subroutine at `0x19f2`, with the sum of its digits;
+- `LeanSphincsFv/Tree/`: the FORS subroutine at `0xa9` and the two Merkle path subroutines at `0x228d` and `0x23eb`, from one lemma for a level at any height;
+- `LeanSphincsFv/Wots/`: the chain subroutine at `0x375`, at every digit, and the one-time key subroutine at `0x19f1`, with the sum of its digits;
 - `LeanSphincsFv/Body/`: the dispatcher and the decoding of the calldata, the digest, the 16 FORS calls, the three layers, the answer, and `Spec.verify` rewritten in the order of the code.
 
 Some files are written by the scripts in `tools/`, from the bytecode.
@@ -62,13 +62,10 @@ CI fails if a script writes a different file.
 
 ## Versions
 
-- lean-sphincs at `164608fbb`; `evm/` is a copy of its `evm/` at that commit, with tests added (see below).
+- lean-sphincs at `1758c48e1`; `evm/` and `scripts/scheme.py` are copies of its files at that commit.
 - EthLib at `9628260d5`.
 - Lean `v4.36.0`, Mathlib `fc4f59e57`, VCVio `f1e63c78` (the version that lean-sphincs pins; the EVM proofs do not import VCVio).
-- solc 0.8.33 with the settings of `evm/foundry.toml`: the runtime code has SHA-256 `1a8a59a4f2d3ed418c139fa161d7a922d2895bfc87805805ea968a713a0b2c61`.
-
-The verifier and its build settings are byte-identical to lean-sphincs at `164608fbb`.
-The tests of `evm/test/` add signatures whose digit sum misses the target at each of the three layers, and valid signatures at top-tree leaves of `2 ^ 10` and more.
+- solc 0.8.39 with the settings of `evm/foundry.toml`: the runtime code has SHA-256 `4f4ff446c3f59843add57d887bb16564bb6a346b056392f078a91b3d8f1685f9`.
 
 ## Build
 

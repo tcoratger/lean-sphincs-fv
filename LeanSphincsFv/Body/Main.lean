@@ -7,7 +7,7 @@ public import LeanSphincsFv.Body.Layers
 /-!
 # The body of the verifier
 
-- From 0x28db, the code returns 1 when the verifier accepts the arguments, and 0 otherwise.
+- From 0x28da, the code returns 1 when the verifier accepts the arguments, and 0 otherwise.
 -/
 
 @[expose] public section
@@ -29,9 +29,9 @@ def GROWTH_GAS : Nat := 61
 
 /-- The frame before the call of `fors` for tree 0 is a frame of the FORS phase with no root. -/
 theorem toForsAt {stack : List U256} {Pw d p : U256} (hgas : GROWTH_GAS ≤ gas) :
-    Hoare fork (Known CODE message 0xaa stack 160 [(0x68, wordBytes (rootsWord Pw d)),
+    Hoare fork (Known CODE message 0xa9 stack 160 [(0x68, wordBytes (rootsWord Pw d)),
         (0x60, P8 Pw), (0, wordBytes Pw)] gas state substate returnData)
-      (ForsAt message 0xaa stack Pw d p 0 (gas - GROWTH_GAS) state substate returnData) := by
+      (ForsAt message 0xa9 stack Pw d p 0 (gas - GROWTH_GAS) state substate returnData) := by
   refine Triple.of_imp fun evm h => ⟨[], rfl, fun i h => absurd h (by simp), 160, gas,
     Nat.le_refl _, ?_, ?_⟩
   · have h1 : memoryGasCost (max 160 WOTS_TOP) = 76 := by decide
@@ -65,7 +65,7 @@ theorem preimage_toList (data : ByteArray) (p Pw root m0 m1 : U256) :
   rw [← frame_bytes, toList_memoryReadBytes, List.drop_zero]
   simp only [PL, List.append_assoc]
 
-/-- The gas of the body from 0x28db: the start, the FORS phase, the roots and the three layers. -/
+/-- The gas of the body from 0x28da: the start, the FORS phase, the roots and the three layers. -/
 def BODY_GAS : Nat :=
   35 + 133 + 92 + 47 + GROWTH_GAS + FORS_PHASE_GAS + 125 +
     (WOTS_GAS + BOT_GAS + WOTS_GAS + MID_GAS + WOTS_GAS + TOP_GAS)
@@ -79,12 +79,12 @@ theorem accepts_of_length {c : Call} (h : c.sig.length ≠ 5646) : accepts c = f
     exact run_pure _
   simp [accepts, hv]
 
-/-- **The body.** From 0x28db, the code returns 1 when the verifier accepts, and 0 otherwise.
+/-- **The body.** From 0x28da, the code returns 1 when the verifier accepts, and 0 otherwise.
 
 The state it ends with reads as the start state, and it keeps the substate. -/
 theorem body (hfork : .shapella ≤ fork) {Pw root m0 m1 p len : U256}
     (hpl : p.toNat + len.toNat < 2 ^ 64) (hgas : BODY_GAS ≤ gas) :
-    Spec fork (Known CODE message 0x28db [Pw, root, m0, m1, p, len] 96 FREE gas state substate
+    Spec fork (Known CODE message 0x28da [Pw, root, m0, m1, p, len] 96 FREE gas state substate
         returnData)
       (fun evm => Answer state (some (if accepts ⟨(wordBytes Pw).data.toList,
         (wordBytes root).data.toList, (wordBytes m0).data.toList, (wordBytes m1).data.toList,

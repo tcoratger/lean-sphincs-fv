@@ -86,12 +86,12 @@ theorem forsLeaf_toList {P : List UInt8} (hP : P.length = 18) {tree leaf c s : N
 /-! ## The FORS tree of the code -/
 
 /-- The positions of the regular levels of `fors`, and of its last level. -/
-def FORS_LEVELS : List Nat := [0xf4, 0x139, 0x17f, 0x1c5, 0x20b, 0x251, 0x297, 0x2dd, 0x323]
+def FORS_LEVELS : List Nat := [0xf3, 0x138, 0x17e, 0x1c4, 0x20a, 0x250, 0x296, 0x2dc, 0x322]
 
 /-- The gas of `fors`, from its entry to the jump back. -/
 def FORS_GAS : Nat := FORS_START_GAS + 8 * LEVEL_GAS + LAST_GAS + ROOT_GAS
 
-/-- **The FORS subroutine.** From 0xaa, it climbs FORS tree `c` from the opening at `p`.
+/-- **The FORS subroutine.** From 0xa9, it climbs FORS tree `c` from the opening at `p`.
 
 It hashes the secret into leaf `s`, climbs over the 10 siblings after it, and jumps back.
 
@@ -106,7 +106,7 @@ theorem fors (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 1
     (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 800)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : FORS_GAS ≤ gas) :
-    Hoare fork (Known CODE message 0xaa (t :: base :: p :: ret :: rest) size
+    Hoare fork (Known CODE message 0xa9 (t :: base :: p :: ret :: rest) size
         ((0, ⟨(P.take 8).toArray⟩) :: F) gas state substate returnData)
       (fun evm => ∃ r : U256, (wordBytes r).data.toList.take 18 =
           run (do
@@ -121,7 +121,7 @@ theorem fors (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 1
     simp [ByteArray.size, hPlen]
   have hT := treeFacts_fors hPlen hc hs hbase ht
   -- The start hashes the leaf and writes the pair of the climb at height 1.
-  refine Triple.seq (forsStart hfork (pc := 0xaa) (by decide +kernel) hP8 hF hsize (by omega)
+  refine Triple.seq (forsStart hfork (pc := 0xa9) (by decide +kernel) hP8 hF hsize (by omega)
     (by unfold FORS_START_GAS; omega)) ?_
   have h0p := pair_start (node := Spec.forsNode P tree leaf c) (idx := s)
     (sib := fun z => bufferRead message.data (p.toNat + 18 + 18 * z) 18) (t := t)
@@ -145,12 +145,12 @@ theorem fors (hfork : .shapella ≤ fork) {P : List UInt8} (hPlen : P.length = 1
   rw [Nat.zero_add] at hXY
   -- The last level keeps the pair of the climb.
   refine Triple.seq (lastSem hfork hT (z := 8) (o := 180) (p := p)
-    (A := BitVec.ofNat 256 (10 * 2 ^ 32)) (rest := ret :: rest) (pc := 0x323) (by decide +kernel)
+    (A := BitVec.ofNat 256 (10 * 2 ^ 32)) (rest := ret :: rest) (pc := 0x322) (by decide +kernel)
     (by omega) (by omega) (by omega) hP8 hF hsize (by simp; omega)
     (by unfold LAST_GAS LEVEL_GAS FORS_START_GAS; omega) (by omega) (by ring_nf) hXY) ?_
   refine Triple.exists_pre fun X' => Triple.exists_pre fun Y' => Triple.pure_pre fun hXY' => ?_
   -- The root hashes the last pair into the root of the climb.
-  refine Triple.seq (rootSem hfork (z := 9) (pc := 0x368) hT (by decide +kernel) hP8 hF hsize
+  refine Triple.seq (rootSem hfork (z := 9) (pc := 0x367) hT (by decide +kernel) hP8 hF hsize
     (by omega) hret (by unfold ROOT_GAS LAST_GAS LEVEL_GAS FORS_START_GAS; omega) hXY') ?_
   refine Triple.of_imp fun _ ⟨r, hr, hk⟩ => ⟨r, ?_, ?_⟩
   · have hsplit := bufferRead_add message.data p.toNat 18 180

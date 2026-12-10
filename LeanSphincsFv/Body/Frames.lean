@@ -87,7 +87,7 @@ theorem forsRound (hfork : .shapella ≤ fork) {Pw W F t pp : U256} {S SN : List
       Hoare fork (Known CODE message (pcStore + 1) S size facts gas state substate returnData)
         (Known CODE message pcN SN size facts (gas - G) state substate returnData))
     (hlen : rs.length < 16) (hgas : FORS_GAS + 4 + 3 + G ≤ budget) :
-    Hoare fork (Grown CODE message 0xaa (t :: F :: pp :: BitVec.ofNat 256 pcRet :: S) 0xa0
+    Hoare fork (Grown CODE message 0xa9 (t :: F :: pp :: BitVec.ofNat 256 pcRet :: S) 0xa0
         WOTS_TOP (forsFacts Pw W rs) budget state substate returnData)
       (fun evm => ∃ r, (wordBytes r).data.toList.take 18 =
           forsRoot Pw tree leaf c s (bufferRead message.data pp.toNat 198) ∧

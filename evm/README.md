@@ -1,5 +1,4 @@
-These EVM tools take the parameters of the scheme from [sphincs.py](sphincs.py): [gen.py](gen.py) checks that the numeric ones equal those of [scripts/scheme.py](../scripts/scheme.py), and the context string and the address types are sphincs.py's alone.
-After a change (Python needs pycryptodome):
+These EVM tools take the parameters from [scripts/scheme.py](../scripts/scheme.py). After a change (Python needs pycryptodome):
 
 ```sh
 python3 scripts/check.py --write     # the verifier, its tests, the statements Lean checks

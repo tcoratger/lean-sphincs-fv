@@ -46,9 +46,9 @@ abbrev forsWord (Pw d : U256) : U256 :=
 
 /-- The code writes `P` at 0 and 0x60, and the address of the FORS roots at 0x68. -/
 theorem setupA (hfork : .shapella ≤ fork) {d Pw p root m1 : U256} (hgas : 92 ≤ gas) :
-    Hoare fork (Known CODE message 0x2947 [d, Pw, p, root, m1] 160 [] gas state substate
+    Hoare fork (Known CODE message 0x2946 [d, Pw, p, root, m1] 160 [] gas state substate
         returnData)
-      (Known CODE message 0x29b2 [leafWord0 Pw d, 11169#256, treeWord0 Pw d, p, tailWord Pw, Pw,
+      (Known CODE message 0x29b1 [leafWord0 Pw d, 11168#256, treeWord0 Pw d, p, tailWord Pw, Pw,
         d, root, m1] 160 [(0x68, wordBytes (rootsWord Pw d)), (0x60, P8 Pw), (0, wordBytes Pw)]
         (gas - 92) state substate returnData) := by
   iterate 31 sp_stepK
@@ -57,10 +57,10 @@ theorem setupA (hfork : .shapella ≤ fork) {d Pw p root m1 : U256} (hgas : 92 �
 /-- The call of `fors` for tree 0. -/
 theorem forsCall_0 (hfork : .shapella ≤ fork) {d Pw p root m1 : U256} {size : Nat}
     {facts : List (Nat × ByteArray)} (hgas : 47 ≤ gas) :
-    Hoare fork (Known CODE message 0x29b2 [leafWord0 Pw d, 11169#256, treeWord0 Pw d, p,
+    Hoare fork (Known CODE message 0x29b1 [leafWord0 Pw d, 11168#256, treeWord0 Pw d, p,
         tailWord Pw, Pw, d, root, m1] size facts gas state substate returnData)
-      (Known CODE message 0xaa [bitwiseShr 246#256 d, forsWord Pw d, add p 18#256, 10709#256,
-        forsWord Pw d, 11148#256, leafWord0 Pw d, 11169#256, treeWord0 Pw d, p, tailWord Pw, Pw,
+      (Known CODE message 0xa9 [bitwiseShr 246#256 d, forsWord Pw d, add p 18#256, 10708#256,
+        forsWord Pw d, 11147#256, leafWord0 Pw d, 11168#256, treeWord0 Pw d, p, tailWord Pw, Pw,
         d, root, m1] size facts (gas - 47) state substate returnData) := by
   iterate 14 sp_stepK
   exact Triple.of_imp fun _ h => h

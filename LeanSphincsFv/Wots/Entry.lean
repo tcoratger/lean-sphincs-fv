@@ -38,11 +38,11 @@ def digitsWord (Pw base M : U256) (counter : ByteArray) : U256 :=
 theorem wots_hash (hfork : .shapella ≤ fork) {M p base ret : U256} {rest : List U256}
     {size : Nat} {Pw : U256} {gas : Nat} (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 93 ≤ gas) :
-    Hoare fork (Known CODE message 0x19f2 (M :: p :: base :: ret :: rest) size
+    Hoare fork (Known CODE message 0x19f1 (M :: p :: base :: ret :: rest) size
         [(0, P8 Pw), (0x60, P8 Pw)] gas state substate returnData)
-      (Known CODE message 0x1a18
+      (Known CODE message 0x1a17
         (digitsWord Pw base M ⟨(bufferRead message.data p.toNat 4).toArray⟩ ::
-          base :: 0x2281 :: p :: ret :: rest) size
+          base :: 0x2280 :: p :: ret :: rest) size
         [(0, P8 Pw), (0x60, P8 Pw)] (gas - 93) state substate returnData) := by
   iterate 18 sp_stepK
   exact Triple.of_imp fun _ h => h.mono (by simp)
@@ -63,9 +63,9 @@ def okWord (dg : U256) : U256 :=
 theorem wots_sum (hfork : .shapella ≤ fork) {dg p base ret : U256} {rest : List U256}
     {size : Nat} {Pw : U256} {gas : Nat} (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 116 ≤ gas) :
-    Hoare fork (Known CODE message 0x1a18 (dg :: base :: 0x2281 :: p :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1a17 (dg :: base :: 0x2280 :: p :: ret :: rest) size
         [(0, P8 Pw), (0x60, P8 Pw)] gas state substate returnData)
-      (Known CODE message 0x1a9d (p :: 0x27a :: dg :: 0x2281 :: okWord dg :: ret :: rest) size
+      (Known CODE message 0x1a9c (p :: 0x27a :: dg :: 0x2280 :: okWord dg :: ret :: rest) size
         [(8, wordBytes base), (0x68, wordBytes (bitwiseOr base 0x1000000000000000000000000#256)),
           (0, P8 Pw), (0x60, P8 Pw)] (gas - 116) state substate returnData) := by
   iterate 38 sp_stepK
@@ -89,11 +89,11 @@ abbrev pkWord (base : U256) : U256 := bitwiseOr base 0x1000000000000000000000000
 theorem wots_call0 (hfork : .shapella ≤ fork) {dg p base ret ok : U256} {rest : List U256}
     {size : Nat} {Pw : U256} {gas : Nat} (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)
     (hgas : 37 ≤ gas) :
-    Hoare fork (Known CODE message 0x1a9d (p :: 0x27a :: dg :: 0x2281 :: ok :: ret :: rest) size
+    Hoare fork (Known CODE message 0x1a9c (p :: 0x27a :: dg :: 0x2280 :: ok :: ret :: rest) size
         [(8, wordBytes base), (0x68, wordBytes (pkWord base)), (0, P8 Pw), (0x60, P8 Pw)] gas
         state substate returnData)
-      (Known CODE message 0x376
-        (dg :: cdWord message.data p 4 :: 0x1aae :: p :: 0x27a :: dg :: 0x2281 :: ok :: ret ::
+      (Known CODE message 0x375
+        (dg :: cdWord message.data p 4 :: 0x1aad :: p :: 0x27a :: dg :: 0x2280 :: ok :: ret ::
           rest) size
         [(0, chainA (chainQ Pw base) 0), (0, chainQ Pw base), (0x60, P8 Pw),
           (0x68, wordBytes (pkWord base)), (0x88, .empty)] (gas - 37) state substate

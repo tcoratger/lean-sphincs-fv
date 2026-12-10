@@ -60,10 +60,10 @@ theorem flag_ne_zero {c : Prop} [Decidable c] : ((if c then 1 else 0 : U256) ≠
 
 /-- The first check: the calldata holds a selector. -/
 theorem check1 (hn : message.data.size < 2 ^ 64) :
-    isZero (lessThan (BitVec.ofNat 256 message.data.size) 4#256) ≠ 0 ↔ 4 ≤ message.data.size := by
-  rw [isZero, flag_ne_zero, lessThan, flag_eq_zero, toNat_size hn]
-  exact ⟨fun h => by have : (4#256 : U256).toNat = 4 := rfl; omega,
-    fun h => by have : (4#256 : U256).toNat = 4 := rfl; omega⟩
+    greaterThan (BitVec.ofNat 256 message.data.size) 3#256 ≠ 0 ↔ 4 ≤ message.data.size := by
+  have h : (3#256 : U256).toNat = 3 := rfl
+  rw [greaterThan, flag_ne_zero, toNat_size hn, h]
+  omega
 
 /-- The second check: the selector is that of `verify`. -/
 theorem check2 :

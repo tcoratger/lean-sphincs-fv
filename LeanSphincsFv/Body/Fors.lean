@@ -91,7 +91,7 @@ theorem forsStep (hfork : .shapella ≤ fork) {Pw d p t pp : U256} {S SN : List 
       Hoare fork (Known CODE message (pcStore + 1) S size facts gas state substate returnData)
         (Known CODE message pcN SN size facts (gas - G) state substate returnData))
     (hgas : FORS_GAS + 4 + 3 + G ≤ budget) :
-    Hoare fork (ForsAt message 0xaa (t :: forsWord Pw d :: pp :: BitVec.ofNat 256 pcRet :: S)
+    Hoare fork (ForsAt message 0xa9 (t :: forsWord Pw d :: pp :: BitVec.ofNat 256 pcRet :: S)
         Pw d p c budget state substate returnData)
       (ForsAt message pcN SN Pw d p (c + 1) (budget - (FORS_GAS + 4 + 3 + G)) state substate
         returnData) := by
