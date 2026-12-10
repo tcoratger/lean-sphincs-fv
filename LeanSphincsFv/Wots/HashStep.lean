@@ -79,7 +79,7 @@ theorem readFacts_step {A B v : ByteArray} {F : List (Nat × ByteArray)} (hA : A
     readFacts ((0x28, v) :: (0x27, B) :: (0, A) :: F) 0 58 =
       some (A ++ (B ++ memoryReadBytes v 0 18)) := by
   repeat (rw [readFacts]; simp only [List.find?_cons, decide_true, decide_false, Bool.and_true,
-    Bool.and_false, Bool.true_and, hA, hB, hv, memoryReadBytes_of_size hA, memoryReadBytes_of_size hB, Nat.zero_add,
+    hA, hB, hv, memoryReadBytes_of_size hA, memoryReadBytes_of_size hB, Nat.zero_add,
     Nat.min_def, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff,
     ↓reduceIte, Option.map_some, Nat.sub_zero, Nat.sub_self])
   done
@@ -132,7 +132,7 @@ theorem tailStep {pc j : Nat} (hs : TailAt pc) (hfork : .shapella ≤ fork) {v :
   have hf := hfork
   evm_stepK [l8, c8]
   simp only [decide_true, ↓reduceIte, List.singleton_append, List.flatMap_cons, outside, Apart,
-    hF1, hF2, hA, Nat.zero_add, Nat.reduceLeDiff, Bool.true_or, List.nil_append]
+    hF1, hF2, hA, Nat.zero_add, Nat.reduceLeDiff, Bool.true_or]
   refine Triple.seq (keccak256_known_read (start := 0) (length := 58) l9 c9
     (readFacts_step hA (size_memoryReadBytes (by rw [size_wordBytes]; omega)) (size_wordBytes v))
     (by evm_mem; omega)) ?_

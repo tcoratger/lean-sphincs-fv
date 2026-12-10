@@ -407,7 +407,10 @@ theorem swar_sum (a : Nat) :
       intro L
       induction L with
       | nil => simp
-      | cons x L ih => simp only [List.map_cons, List.sum_cons, List.length_cons]; have := hn16 x; omega
+      | cons x L ih =>
+        simp only [List.map_cons, List.sum_cons, List.length_cons]
+        have := hn16 x
+        omega
     have := this (List.range 36)
     simp only [List.length_range] at this
     omega

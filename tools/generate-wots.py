@@ -204,11 +204,11 @@ def render_all(rs: list[dict]) -> str:
     gases = ", ".join(str(4 + 3 + r["gas"]) for r in rs)
     text += (
         "/-- The return points of the 36 calls of the chain subroutine. -/\n"
-        f"def RET_PCS : List Nat :=\n  [{pcs}]\n\n"
+        f"def RET_PCS : List Nat :=\n  [\n{wrap(pcs)}]\n\n"
         "/-- The return point of the call of chain `k`. -/\n"
         "def retPc (k : Nat) : Nat := RET_PCS.getD k 0\n\n"
         "/-- The gas of the rounds 1 to 35 but their chains. -/\n"
-        f"def ROUND_GASES : List Nat :=\n  [0, {gases}]\n\n"
+        f"def ROUND_GASES : List Nat :=\n  [0,\n{wrap(gases)}]\n\n"
         "/-- The gas of round `i` but its chain. -/\n"
         "def roundGas (i : Nat) : Nat := ROUND_GASES.getD i 0\n\n"
         "/-- Round `i`, for `i` from 1 to 34: the end of chain `i - 1` is stored, then chain `i`\n"
@@ -232,6 +232,18 @@ def render_all(rs: list[dict]) -> str:
     text += "  | 0, h, _ => exact absurd h (by omega)\n"
     text += "  | _ + 35, _, h => exact absurd h (by omega)\n\n"
     return text + "end LeanSphincsFv\n"
+
+
+def wrap(items: str) -> str:
+    """A list of numbers over lines of at most 100 columns, indented by 4."""
+    lines, line = [], "   "
+    for item in items.split(", "):
+        if len(line) + len(item) + 2 > 100:
+            lines.append(line.rstrip())
+            line = "   "
+        line += " " + item + ","
+    lines.append(line.rstrip(","))
+    return "\n".join(lines)
 
 
 def outputs() -> dict[Path, str]:
