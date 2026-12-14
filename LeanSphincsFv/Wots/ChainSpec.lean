@@ -6,7 +6,7 @@ public import LeanSphincsFv.Run
 /-!
 # The words of a chain are the values of the scheme's chain
 
-A step hashes the 39 bytes before the index, the index, and the 18 high bytes of the value.
+A step hashes the 41 bytes before the index, the index, and the 20 high bytes of the value.
 
 Those are the bytes that the scheme's tweakable hash hashes at the step's address.
 -/
@@ -40,20 +40,20 @@ theorem adrs_word3 (layer tree typ keypair word2 : Nat) {j : Nat} (hj : j < 256)
 /-- The bytes of the word of a step: the scheme's Keccak-256 of `A`, the byte `j` and the value. -/
 theorem stepWord_toList (A : ByteArray) {j : Nat} (hj : j < 256) (v : U256) :
     (wordBytes (stepWord A j v)).data.toList =
-      run (Spec.keccak256 (A.data.toList ++ [j.toUInt8] ++ (Spec.be 32 v.toNat).take 18)) := by
+      run (Spec.keccak256 (A.data.toList ++ [j.toUInt8] ++ (Spec.be 32 v.toNat).take 20)) := by
   rw [stepWord, wordBytes_keccak]
   simp only [ByteArray.data_append, Array.toList_append, toList_memoryReadBytes, wordBytes_toList,
     List.drop_zero, take_be_indexWord hj, List.append_assoc, List.singleton_append]
 
 /-- The words of `n` steps of a chain from index `x` are the values of the scheme's chain. -/
 theorem ladder_values {A : ByteArray} {P : List UInt8} {layer tree leaf i : Nat}
-    -- The 39 bytes before the index: `P`, then the first 21 bytes of the address of the chain.
+    -- The 41 bytes before the index: `P`, then the first 21 bytes of the address of the chain.
     (hA : A.data.toList = P ++ (Spec.adrs layer tree Spec.CHAIN leaf i 0).take 21) :
     ∀ (n x : Nat) (v : U256), x + n ≤ 15 →
-      (Spec.be 32 (ladder A x n v).toNat).take 18 =
+      (Spec.be 32 (ladder A x n v).toNat).take 20 =
         run ((List.range' x n).foldlM
           (fun value j => Spec.th P (Spec.adrs layer tree Spec.CHAIN leaf i j) value)
-          ((Spec.be 32 v.toNat).take 18))
+          ((Spec.be 32 v.toNat).take 20))
   | 0, x, v, _ => by simp [ladder, run_pure]
   | n + 1, x, v, h => by
     rw [List.range'_succ, List.foldlM_cons, run_bind, run_th, adrs_word3 _ _ _ _ _ (by omega),
@@ -64,8 +64,8 @@ theorem ladder_values {A : ByteArray} {P : List UInt8} {layer tree leaf i : Nat}
 theorem ladder_chain {A : ByteArray} {P : List UInt8} {layer tree leaf i : Nat}
     (hA : A.data.toList = P ++ (Spec.adrs layer tree Spec.CHAIN leaf i 0).take 21) {x : Nat}
     (hx : x ≤ 15) (v : U256) :
-    (wordBytes (ladder A x (15 - x) v)).data.toList.take 18 =
-      run (Spec.chain P layer tree leaf i ((wordBytes v).data.toList.take 18) x 15) := by
+    (wordBytes (ladder A x (15 - x) v)).data.toList.take 20 =
+      run (Spec.chain P layer tree leaf i ((wordBytes v).data.toList.take 20) x 15) := by
   rw [wordBytes_toList, wordBytes_toList, Spec.chain]
   exact ladder_values hA (15 - x) x v (by omega)
 

@@ -6,7 +6,7 @@ public import LeanSphincsFv.Run
 /-!
 # The address words of the trees
 
-The address word that a level writes at 8 ends with the 22 bytes of the address of the scheme.
+The address word that a level writes at 0x0a ends with the 22 bytes of the address of the scheme.
 
 Word 2 of that address holds the height, and word 3 the shifted index.
 -/

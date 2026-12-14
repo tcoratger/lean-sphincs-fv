@@ -5,8 +5,8 @@ public import LeanSphincsFv.Steps
 /-!
 # One level of a tree
 
-- A level writes its address word at 8 and hashes the 76 bytes from 0.
-- It writes the hash and the next sibling at 0x28 and 0x3a, in the order of the index bit.
+- A level writes its address word at 0x0a and hashes the 82 bytes from 0.
+- It writes the hash and the next sibling at 0x2a and 0x3e, in the order of the index bit.
 - Its bytes differ between places only in the height, the sibling offset and two pushes.
 -/
 
@@ -24,34 +24,34 @@ open EthLib.Execution.State (TransactionState)
 
 /-! ## The bytes of a level -/
 
-/-- The word whose byte 0 is 0x28 and byte 1 is 0x3a: the place of the hash for each bit. -/
-def K_WORD : U256 := 0x283a000000000000000000000000000000000000000000000000000000000000#256
+/-- The word whose byte 0 is 0x2a and byte 1 is 0x3e: the place of the hash for each bit. -/
+def K_WORD : U256 := 0x2a3e000000000000000000000000000000000000000000000000000000000000#256
 
 /-- DUP2, PUSH32 of `K_WORD`, PUSH1 1, DUP6. -/
 def headBytes : List UInt8 :=
-  [0x81, 0x7f, 0x28, 0x3a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  [0x81, 0x7f, 0x2a, 0x3e, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0x60, 0x01, 0x85]
 
 /-- The shift by the height `z`: DUP2 of the 1 below it at height 1, PUSH1 `z` above it. -/
 def shiftBytes (z : Nat) : List UInt8 :=
   if z = 1 then [0x81, 0x1c] else [0x60, UInt8.ofNat z, 0x1c]
 
-/-- PUSH5 of `z` in word 2 of the address, the address word written at 8, the bit, the hash. -/
+/-- PUSH5 of `z` in word 2 of the address, the address word written at 0x0a, the bit, the hash. -/
 def midBytes (z : Nat) : List UInt8 :=
-  [0x64, UInt8.ofNat z, 0, 0, 0, 0, 0x81, 0x89, 0x17, 0x17, 0x60, 0x08, 0x52, 0x16, 0x1a, 0x60,
-    0x4c, 0x5f, 0x20]
+  [0x64, UInt8.ofNat z, 0, 0, 0, 0, 0x81, 0x89, 0x17, 0x17, 0x60, 0x0a, 0x52, 0x16, 0x1a, 0x60,
+    0x52, 0x5f, 0x20]
 
 /-- DUP2, MSTORE: the hash written at its place. -/
 def storeBytes : List UInt8 := [0x81, 0x52]
 
-/-- The offset `o` of the sibling: DUP2 of the 0x12 below it, PUSH1 or PUSH2. -/
+/-- The offset `o` of the sibling: DUP2 of the 0x14 below it, PUSH1 or PUSH2. -/
 def offBytes (o : Nat) : List UInt8 :=
-  if o = 0x12 then [0x81]
+  if o = 0x14 then [0x81]
   else if o < 256 then [0x60, UInt8.ofNat o]
   else [0x61, UInt8.ofNat (o / 256), UInt8.ofNat o]
 
-/-- DUP4, ADD, SWAP1, PUSH1 0x62, SUB, CALLDATACOPY: the sibling copied at the other place. -/
-def copyBytes : List UInt8 := [0x83, 0x01, 0x90, 0x60, 0x62, 0x03, 0x37]
+/-- DUP4, ADD, SWAP1, PUSH1 0x68, SUB, CALLDATACOPY: the sibling copied at the other place. -/
+def copyBytes : List UInt8 := [0x83, 0x01, 0x90, 0x60, 0x68, 0x03, 0x37]
 
 /-- The bytes of the level of height `z` whose sibling lies `o` bytes after the path. -/
 def levelBytes (z o : Nat) : List UInt8 :=
@@ -59,9 +59,9 @@ def levelBytes (z o : Nat) : List UInt8 :=
 
 /-! ## Facts of memory -/
 
-/-- Each write of a tree keeps the facts apart from the 82 bytes from 8 that the trees write. -/
-theorem keep_tree {F : List (Nat × ByteArray)} (hF : ∀ f ∈ F, Apart 8 0x52 f = true) {s l : Nat}
-    (h1 : 8 ≤ s := by omega) (h2 : s + l ≤ 0x5a := by omega) : F.flatMap (outside s l) = F :=
+/-- Each write of a tree keeps the facts apart from the 84 bytes from 0x0a that the trees write. -/
+theorem keep_tree {F : List (Nat × ByteArray)} (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true) {s l : Nat}
+    (h1 : 0x0a ≤ s := by omega) (h2 : s + l ≤ 0x5e := by omega) : F.flatMap (outside s l) = F :=
   flatMap_outside fun f hf => Apart.mono (hF f hf) h1 h2
 
 /-! ## Words of a level -/
@@ -70,12 +70,12 @@ theorem keep_tree {F : List (Nat × ByteArray)} (hF : ∀ f ∈ F, Apart 8 0x52 
 def levelWord (base s : U256) (z : Nat) : U256 :=
   bitwiseOr (bitwiseOr base s) (BitVec.ofNat 256 (z * 2 ^ 32))
 
-/-- The hash of a level, over the 8 bytes `B`, the address word and the two values. -/
+/-- The hash of a level, over the 10 bytes `B`, the address word and the two values. -/
 def levelHash (B : ByteArray) (w : U256) (X Y : ByteArray) : U256 :=
   keccak (B ++ (wordBytes w ++ (X ++ Y)))
 
-/-- The place of the hash for a bit: 0x3a when it is set, else 0x28. -/
-def place (b : Bool) : Nat := if b then 0x3a else 0x28
+/-- The place of the hash for a bit: 0x3e when it is set, else 0x2a. -/
+def place (b : Bool) : Nat := if b then 0x3e else 0x2a
 
 /-- The low bit of a word. -/
 def bit (x : U256) : Bool := x.toNat % 2 = 1
@@ -91,10 +91,10 @@ theorem getByte_bit (x : U256) :
   unfold bit place
   split <;> simp_all <;> decide
 
-/-- The 76 bytes that a level hashes, read along its facts. -/
+/-- The 82 bytes that a level hashes, read along its facts. -/
 theorem readFacts_level {B W X Y : ByteArray} {F : List (Nat × ByteArray)}
-    (hB : B.size = 8) (hW : W.size = 32) (hX : X.size = 18) (hY : Y.size = 18) :
-    readFacts ((8, W) :: (0x28, X) :: (0x3a, Y) :: (0, B) :: F) 0 0x4c =
+    (hB : B.size = 10) (hW : W.size = 32) (hX : X.size = 20) (hY : Y.size = 20) :
+    readFacts ((0x0a, W) :: (0x2a, X) :: (0x3e, Y) :: (0, B) :: F) 0 0x52 =
       some (B ++ (W ++ (X ++ Y))) := by
   sp_read [hB, hW, hX, hY]
   done
@@ -154,16 +154,16 @@ theorem shiftSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (shiftByt
     rw [bitwiseShr_eq, show (BitVec.ofNat 256 z).toNat = z from Nat.mod_eq_of_lt (by omega)]
     exact Triple.of_imp fun _ h => h
 
-/-- The address word written at 8, the bit of the index, and the hash of the level. -/
+/-- The address word written at 0x0a, the bit of the index, and the hash of the level. -/
 theorem midSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (midBytes z)) (hz : z < 256)
-    {s q p t base A : U256} {P8 X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8)
-    (hX : X.size = 18) (hY : Y.size = 18) (hF : ∀ f ∈ F, Apart 8 0x52 f = true)
+    {s q p t base A : U256} {P10 X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P10.size = 10)
+    (hX : X.size = 20) (hY : Y.size = 20) (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true)
     (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 1000) (hgas : 80 ≤ gas) :
     Hoare fork (Known CODE message pc (s :: 1 :: K_WORD :: q :: p :: q :: t :: base :: A :: rest)
-        size ((0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
-      (Known CODE message (pc + 19) (levelHash P8 (levelWord base s z) X Y ::
+        size ((0x2a, X) :: (0x3e, Y) :: (0, P10) :: F) gas state substate returnData)
+      (Known CODE message (pc + 19) (levelHash P10 (levelWord base s z) X Y ::
           getByte (bitwiseAnd s 1) K_WORD :: q :: p :: q :: t :: base :: A :: rest) size
-        ((8, wordBytes (levelWord base s z)) :: (0x28, X) :: (0x3a, Y) :: (0, P8) :: F)
+        ((0x0a, wordBytes (levelWord base s z)) :: (0x2a, X) :: (0x3e, Y) :: (0, P10) :: F)
         (gas - 80) state substate returnData) := by
   have hl := fun k hk => h.lt (k := k) hk
   have hg := fun k hk => h.get (k := k) hk
@@ -172,11 +172,11 @@ theorem midSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (midBytes z
   have p0 : pushData CODE (pc + 0) 5 = BitVec.ofNat 256 (z * 2 ^ 32) := by
     rw [hp 0 5 (by decide)]
     simp [List.range_succ, EthLib.Base.ByteOrder.ofBE_cons, Nat.mod_eq_of_lt hz]
-  have p10 : pushData CODE (pc + 10) 1 = 8 := by
+  have p10 : pushData CODE (pc + 10) 1 = 0x0a := by
     rw [hp 10 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have p15 : pushData CODE (pc + 15) 1 = 0x4c := by
+  have p15 : pushData CODE (pc + 15) 1 = 0x52 := by
     rw [hp 15 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have hF8 := keep_tree hF (s := 8) (l := 32)
+  have hF8 := keep_tree hF (s := 0x0a) (l := 32)
   rw [show pc = pc + 0 from rfl]
   sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
@@ -191,11 +191,11 @@ theorem midSeg (hfork : .shapella ≤ fork) {z : Nat} (h : CodeAt pc (midBytes z
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, p15, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  refine Triple.seq (keccak256_known_read (start := 0) (length := 0x4c) (hl 18 (by decide))
+  refine Triple.seq (keccak256_known_read (start := 0) (length := 0x52) (hl 18 (by decide))
     (by simpa using hg 18 (by decide) (hl 18 (by decide)))
     (readFacts_level hP (size_wordBytes _) hX hY) (by evm_mem <;> omega)) ?_
   refine Triple.of_imp fun _ h => ?_
-  have hg' : gas - 32 - keccak256Cost 0x4c = gas - 80 := by evm_mem <;> omega
+  have hg' : gas - 32 - keccak256Cost 0x52 = gas - 80 := by evm_mem <;> omega
   rw [hg'] at h
   exact h
 
@@ -218,7 +218,7 @@ theorem storeSeg (h : CodeAt pc storeBytes) (b : Bool) {hh : U256} {stack : List
 
 /-- The push of the offset `o` of the sibling. -/
 theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U256}
-    (hy : o = 0x12 → y = 0x12) {stack : List U256} (hstack : stack.length ≤ 1000)
+    (hy : o = 0x14 → y = 0x14) {stack : List U256} (hstack : stack.length ≤ 1000)
     (hgas : 3 ≤ gas) :
     Hoare fork (Known CODE message pc (x :: y :: stack) size facts gas state substate
         returnData)
@@ -227,7 +227,7 @@ theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U2
   have hl := fun k hk => h.lt (k := k) hk
   have hg := fun k hk => h.get (k := k) hk
   have hp := fun k n hk => h.push (k := k) (n := n) hk
-  by_cases h1 : o = 0x12
+  by_cases h1 : o = 0x14
   · subst h1
     obtain rfl := hy rfl
     simp only [offBytes, ↓reduceIte, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg ⊢
@@ -258,16 +258,16 @@ theorem offSeg {o : Nat} (h : CodeAt pc (offBytes o)) (ho : o < 65536) {x y : U2
 /-- The sibling copied from the calldata at the other place. -/
 theorem copySeg (h : CodeAt pc copyBytes) (b : Bool) {o p : U256}
     {stack : List U256} (hsize : 0x60 ≤ size) (hstack : stack.length ≤ 1000) (hgas : 21 ≤ gas) :
-    Hoare fork (Known CODE message pc (o :: BitVec.ofNat 256 (place b) :: 0x12 :: p :: stack) size
+    Hoare fork (Known CODE message pc (o :: BitVec.ofNat 256 (place b) :: 0x14 :: p :: stack) size
         facts gas state substate returnData)
       (Known CODE message (pc + 7) (p :: stack) size
-        ((place !b, ⟨(bufferRead message.data (add p o).toNat 18).toArray⟩) ::
-          keep (place !b) 18 facts) (gas - 21) state substate returnData) := by
+        ((place !b, ⟨(bufferRead message.data (add p o).toNat 20).toArray⟩) ::
+          keep (place !b) 20 facts) (gas - 21) state substate returnData) := by
   have hl := fun k hk => h.lt (k := k) hk
   have hg := fun k hk => h.get (k := k) hk
   have hp := fun k n hk => h.push (k := k) (n := n) hk
   simp only [copyBytes, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg hp
-  have p3 : pushData CODE (pc + 3) 1 = 0x62 := by
+  have p3 : pushData CODE (pc + 3) 1 = 0x68 := by
     rw [hp 3 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
   rw [show pc = pc + 0 from rfl]
   cases b <;> simp only [place, Bool.not_false, Bool.not_true, Bool.false_eq_true, ↓reduceIte] <;>
@@ -281,39 +281,39 @@ theorem copySeg (h : CodeAt pc copyBytes) (b : Bool) {o p : U256}
 
 /-! ## A whole level -/
 
-/-- The 18 bytes of the hash of a level. -/
-def levelNode (P8 : ByteArray) (base t : U256) (z : Nat) (X Y : ByteArray) : ByteArray :=
-  memoryReadBytes (wordBytes (levelHash P8 (levelWord base (t >>> z) z) X Y)) 0 18
+/-- The 20 bytes of the hash of a level. -/
+def levelNode (P10 : ByteArray) (base t : U256) (z : Nat) (X Y : ByteArray) : ByteArray :=
+  memoryReadBytes (wordBytes (levelHash P10 (levelWord base (t >>> z) z) X Y)) 0 20
 
-/-- The 18 bytes of the sibling that lies `o` bytes after the path at `p` in the calldata. -/
+/-- The 20 bytes of the sibling that lies `o` bytes after the path at `p` in the calldata. -/
 def sibling (data : ByteArray) (p : U256) (o : Nat) : ByteArray :=
-  ⟨(bufferRead data (add p (BitVec.ofNat 256 o)).toNat 18).toArray⟩
+  ⟨(bufferRead data (add p (BitVec.ofNat 256 o)).toNat 20).toArray⟩
 
-/-- The value at 0x28 after a level: the hash when the bit is clear, else the sibling. -/
+/-- The value at 0x2a after a level: the hash when the bit is clear, else the sibling. -/
 def levelLeft (b : Bool) (node sib : ByteArray) : ByteArray := if b then sib else node
 
-/-- The value at 0x3a after a level: the sibling when the bit is clear, else the hash. -/
+/-- The value at 0x3e after a level: the sibling when the bit is clear, else the hash. -/
 def levelRight (b : Bool) (node sib : ByteArray) : ByteArray := if b then node else sib
 
 /-- The gas of a level. -/
 def LEVEL_GAS : Nat := 128
 
-/-- A level of height `z`, from the two values at 0x28 and 0x3a to the next two.
+/-- A level of height `z`, from the two values at 0x2a and 0x3e to the next two.
 
 It hashes the two values under its address word.
 
 It writes the hash and the sibling `o` bytes after the path, in the order of bit `z` of `t`. -/
 theorem levelStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (levelBytes z o))
-    (hz : z < 256) (ho : o < 65536) {p t base A : U256} {P8 X Y : ByteArray}
-    {F : List (Nat × ByteArray)} (hP : P8.size = 8) (hX : X.size = 18) (hY : Y.size = 18)
-    (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 900)
+    (hz : z < 256) (ho : o < 65536) {p t base A : U256} {P10 X Y : ByteArray}
+    {F : List (Nat × ByteArray)} (hP : P10.size = 10) (hX : X.size = 20) (hY : Y.size = 20)
+    (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 900)
     (hgas : LEVEL_GAS ≤ gas) :
-    Hoare fork (Known CODE message pc (p :: 0x12 :: t :: base :: A :: rest) size
-        ((0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
-      (Known CODE message (pc + (levelBytes z o).length) (p :: 0x12 :: t :: base :: A :: rest) size
-        ((0x28, levelLeft (bit (t >>> z)) (levelNode P8 base t z X Y) (sibling message.data p o)) ::
-          (0x3a, levelRight (bit (t >>> z)) (levelNode P8 base t z X Y)
-            (sibling message.data p o)) :: (0, P8) :: F)
+    Hoare fork (Known CODE message pc (p :: 0x14 :: t :: base :: A :: rest) size
+        ((0x2a, X) :: (0x3e, Y) :: (0, P10) :: F) gas state substate returnData)
+      (Known CODE message (pc + (levelBytes z o).length) (p :: 0x14 :: t :: base :: A :: rest) size
+        ((0x2a, levelLeft (bit (t >>> z)) (levelNode P10 base t z X Y) (sibling message.data p o)) ::
+          (0x3e, levelRight (bit (t >>> z)) (levelNode P10 base t z X Y)
+            (sibling message.data p o)) :: (0, P10) :: F)
         (gas - LEVEL_GAS) state substate returnData) := by
   unfold LEVEL_GAS at *
   have hH : CodeAt pc headBytes := h.left.left.left.left.left
@@ -349,11 +349,11 @@ theorem levelStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (level
   refine Triple.seq (offSeg hO ho (fun _ => rfl) (by simp; omega) (by omega)) ?_
   refine Triple.seq (copySeg hC (bit (t >>> z)) hsize (by simp; omega) (by omega)) ?_
   refine Triple.of_imp fun _ hk => ?_
-  have hF1 := keep_tree hF (s := 0x28) (l := 32)
-  have hF2 := keep_tree hF (s := 0x3a) (l := 32)
-  have hF3 := keep_tree hF (s := 0x28) (l := 18)
-  have hF4 := keep_tree hF (s := 0x3a) (l := 18)
-  have hF5 := keep_tree hF (s := 8) (l := 32)
+  have hF1 := keep_tree hF (s := 0x2a) (l := 32)
+  have hF2 := keep_tree hF (s := 0x3e) (l := 32)
+  have hF3 := keep_tree hF (s := 0x2a) (l := 20)
+  have hF4 := keep_tree hF (s := 0x3e) (l := 20)
+  have hF5 := keep_tree hF (s := 0x0a) (l := 32)
   rw [show gas - 12 - 6 - 80 - 6 - 3 - 21 = gas - 128 by omega] at hk
   cases hb : bit (t >>> z)
   · simp only [hb, place, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at hk
@@ -375,9 +375,9 @@ theorem levelStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (level
       Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, decide_true, decide_false,
       Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
       List.cons_append, List.nil_append, List.append_nil] at hk
-    have hk' := hk.read (start := 0x3a)
-      (bytes := wordBytes (levelHash P8 (levelWord base (t >>> z) z) X Y)) (offset := 0)
-      (length := 18) (by simp) (by rw [size_wordBytes]; omega)
+    have hk' := hk.read (start := 0x3e)
+      (bytes := wordBytes (levelHash P10 (levelWord base (t >>> z) z) X Y)) (offset := 0)
+      (length := 20) (by simp) (by rw [size_wordBytes]; omega)
     refine hk'.mono fun f hf => ?_
     simp only [List.mem_cons] at hf ⊢
     rcases hf with rfl | rfl | rfl | hf

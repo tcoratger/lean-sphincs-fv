@@ -17,17 +17,17 @@ open EthLib.Execution.Evm
 open EthLib.Execution.Evm.Logic
 open leanSphincs
 
-/-- The 18 high bytes of the word read at `p + c` are the 18 bytes of the calldata there. -/
+/-- The 20 high bytes of the word read at `p + c` are the 20 bytes of the calldata there. -/
 theorem take_wordBytes_cdWord (data : ByteArray) {p : U256} {c : Nat}
     (h : p.toNat + c < 2 ^ 256) :
-    (wordBytes (cdWord data p c)).data.toList.take 18 = bufferRead data (p.toNat + c) 18 := by
+    (wordBytes (cdWord data p c)).data.toList.take 20 = bufferRead data (p.toNat + c) 20 := by
   have hp : (add p (BitVec.ofNat 256 c)).toNat = p.toNat + c := by
     simp only [add, BitVec.toNat_add, BitVec.toNat_ofNat]
     rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
   rw [cdWord, hp, wordBytes_loadWord_toList, take_bufferRead _ _ (by omega)]
 
 /-- The digit of chain `k`: digit `k` of the word of the digits, the most significant first. -/
-theorem digit_dShift (dg : U256) {k : Nat} (hk : k < 36) :
+theorem digit_dShift (dg : U256) {k : Nat} (hk : k < 40) :
     digit (dShift dg k) = dg.toNat / 2 ^ (256 - 4 * (k + 1)) % 16 := by
   unfold digit dShift
   split

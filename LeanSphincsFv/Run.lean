@@ -34,7 +34,7 @@ theorem run_pure {α : Type} (a : α) : run (pure a : Spec.Perm α) = a := by
   simp only [run, simulateQ_pure]
   rfl
 
-/-- The tweakable hash, run: the first 18 bytes of Keccak-256. -/
+/-- The tweakable hash, run: the first 20 bytes of Keccak-256. -/
 theorem run_th (P a x : List UInt8) :
     run (Spec.th P a x) = (run (Spec.keccak256 (P ++ a ++ x))).take Spec.N := by
   rw [Spec.th, run_map]

@@ -116,11 +116,11 @@ theorem wordBytes_loadWord_toList (data : ByteArray) (o : Nat) :
   rw [Nat.mod_eq_of_lt (by simpa using h)]
   exact EthLib.Base.ByteOrder.toList_toBE_ofBE_of_length hlen
 
-/-- The `18 n` bytes from `q`, in chunks of 18, are the reads of 18 bytes from `q + 18 z`. -/
+/-- The `20 n` bytes from `q`, in chunks of 20, are the reads of 20 bytes from `q + 20 z`. -/
 theorem chunks_bufferRead (data : ByteArray) (q n : Nat) :
-    Spec.chunks (bufferRead data q (18 * n)) 18 =
-      (List.range n).map fun z => bufferRead data (q + 18 * z) 18 := by
-  rw [Spec.chunks, toChunks_mul 18 (by decide) n _ (by rw [bufferRead_length, Nat.mul_comm])]
+    Spec.chunks (bufferRead data q (20 * n)) 20 =
+      (List.range n).map fun z => bufferRead data (q + 20 * z) 20 := by
+  rw [Spec.chunks, toChunks_mul 20 (by decide) n _ (by rw [bufferRead_length, Nat.mul_comm])]
   refine List.map_congr_left fun z hz => ?_
   rw [List.mem_range] at hz
   rw [drop_bufferRead _ _ (by omega), take_bufferRead _ _ (by omega), Nat.mul_comm z]

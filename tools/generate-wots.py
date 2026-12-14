@@ -11,14 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "LeanSphincsFv/Wots"
 
 # The return point of chain 0 and the address of the chain subroutine.
-FIRST_RETURN = 0x1AB0
+FIRST_RETURN = 0x1AB8
 CHAIN = 0x375
-# The exit of the subroutine, after the call of chain 35.
-EXIT = 0x2283
-# Round `i` stores the end of chain `i - 1`, writes the index `i` at 0x23 and runs chain `i`.
-ROUNDS = 35
+# The exit of the subroutine, after the call of chain 39.
+EXIT = 0x2375
+# Round `i` stores the end of chain `i - 1`, writes the index `i` at 0x25 and runs chain `i`.
+ROUNDS = 39
 # Rounds per file of lemmas.
-SPLIT = 18
+SPLIT = 20
 
 GAS = {0x5B: 1, 0x52: 3, 0x01: 3, 0x35: 3, 0x1B: 3, 0x56: 8}
 
@@ -50,11 +50,11 @@ def rounds(code: bytes) -> list[dict]:
         # JUMPDEST, PUSH of the address of the end of chain i - 1, MSTORE.
         (p0, o0, _), (p1, o1, s), (p2, o2, _) = listed[:3]
         assert o0 == 0x5B and 0x60 <= o1 <= 0x61 and o2 == 0x52, f"round {i} at {ret:#x}"
-        assert s == 0x88 + 18 * (i - 1), f"round {i} stores at {s:#x}"
+        assert s == 0x8A + 20 * (i - 1), f"round {i} stores at {s:#x}"
         seg = listed[3:]
-        # PUSH32 of the index, PUSH1 0x23, MSTORE.
+        # PUSH32 of the index, PUSH1 0x25, MSTORE.
         assert seg[0][1] == 0x7F and seg[0][2] == i << 248, f"round {i} index"
-        assert seg[1][1:] == (0x60, 0x23) and seg[2][1] == 0x52, f"round {i} index store"
+        assert seg[1][1:] == (0x60, 0x25) and seg[2][1] == 0x52, f"round {i} index store"
         assert seg[-2][1:] == (0x61, CHAIN) and seg[-1][1] == 0x56, f"round {i} call"
         gas = sum(gas_of(op) for _, op, _ in seg)
         if i < ROUNDS:
@@ -98,7 +98,7 @@ variable {{fork : Fork}} {{message : Message fork}} {{state : TransactionState}}
 
 def stack(i: int) -> str:
     """The stack under the return address during round `i`."""
-    return f"p :: 0x27a :: dg :: {EXIT:#x} :: ret :: rest"
+    return f"p :: 0x310 :: dg :: {EXIT:#x} :: ret :: rest"
 
 
 def after(i: int) -> str:
@@ -111,24 +111,24 @@ def seg_lemma(r: dict) -> str:
     i = r["i"]
     ret = f"{EXIT:#x}" if i == ROUNDS else f"{r['next']:#x}"
     return (
-        f"/-- Round {i}: the index of chain {i} at 0x23, then the call of the chain. -/\n"
+        f"/-- Round {i}: the index of chain {i} at 0x25, then the call of the chain. -/\n"
         f"theorem wots_seg_{i} (hfork : .shapella ≤ fork) {{dg p ret : U256}}\n"
-        "    {rest : List U256} {size : Nat} {Q P8 W E : ByteArray} {gas : Nat}\n"
-        "    (hQ : Q.size = 35) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)\n"
+        "    {rest : List U256} {size : Nat} {Q P10 W E : ByteArray} {gas : Nat}\n"
+        "    (hQ : Q.size = 37) (hsize : 0xa0 ≤ size) (hrest : rest.length ≤ 1000)\n"
         f"    (hgas : {r['gas']} ≤ gas) :\n"
         f"    Hoare fork (Known CODE message {r['seg']:#x} ({stack(i)}) size\n"
-        f"        [(0, chainA Q {i - 1}), (0, Q), (0x60, P8), (0x68, W), (0x88, E)] gas state\n"
+        f"        [(0, chainA Q {i - 1}), (0, Q), (0x60, P10), (0x6a, W), (0x8a, E)] gas state\n"
         "        substate returnData)\n"
         "      (Known CODE message 0x375\n"
-        f"        (dShift dg {i} :: cdWord message.data p (4 + 18 * {i}) :: {ret} ::\n"
+        f"        (dShift dg {i} :: cdWord message.data p (4 + 20 * {i}) :: {ret} ::\n"
         f"          {after(i)}) size\n"
-        f"        [(0, chainA Q {i}), (0, Q), (0x60, P8), (0x68, W), (0x88, E)]\n"
+        f"        [(0, chainA Q {i}), (0, Q), (0x60, P10), (0x6a, W), (0x8a, E)]\n"
         f"        (gas - {r['gas']}) state substate returnData) := by\n"
         f"  iterate {r['steps']} sp_stepK [hQ]\n"
         "  refine Triple.of_imp fun _ h => ?_\n"
-        f"  have h1 := h.mono (fewer := [(0x23, wordBytes (indexWord {i})), (0, Q), (0x60, P8),\n"
-        "    (0x68, W), (0x88, E)]) (by simp [indexWord])\n"
-        "  have h2 := h1.readFacts (start := 0) (length := 39) (readFacts_chainA hQ)\n"
+        f"  have h1 := h.mono (fewer := [(0x25, wordBytes (indexWord {i})), (0, Q), (0x60, P10),\n"
+        "    (0x6a, W), (0x8a, E)]) (by simp [indexWord])\n"
+        "  have h2 := h1.readFacts (start := 0) (length := 41) (readFacts_chainA hQ)\n"
         "  exact h2.mono (by simp)\n\n"
     )
 
@@ -142,19 +142,19 @@ def round_lemma(r: dict) -> str:
     return (
         f"/-- Round {i}: the end of chain {i - 1} is stored, then chain {i} runs. -/\n"
         f"theorem wots_round_{i} (hfork : .shapella ≤ fork) {{dg p ret : U256}}\n"
-        "    {rest : List U256} {data Q P8 W : ByteArray} {budget : Nat}\n"
-        "    (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)\n"
+        "    {rest : List U256} {data Q P10 W : ByteArray} {budget : Nat}\n"
+        "    (hdata : data = message.data) (hQ : Q.size = 37) (hP10 : P10.size = 10)\n"
         f"    (hW : W.size = 32) (hrest : rest.length ≤ {bound})\n"
         f"    (hb : {cost} + chainGas (digit (dShift dg {i})) ≤ budget) :\n"
         f"    Hoare fork (WotsPre message {r['ret']:#x} (endWord data Q dg p {i - 1})\n"
-        f"        ({stack(i)}) (chainA Q {i - 1}) Q P8 W\n"
+        f"        ({stack(i)}) (chainA Q {i - 1}) Q P10 W\n"
         f"        (ends data Q dg p {i - 1}) budget state substate returnData)\n"
         f"      (WotsPre message {nxt:#x} (endWord data Q dg p {i})\n"
-        f"        ({after(i)}) (chainA Q {i}) Q P8 W (ends data Q dg p {i})\n"
+        f"        ({after(i)}) (chainA Q {i}) Q P10 W (ends data Q dg p {i})\n"
         f"        (budget - ({cost} + chainGas (digit (dShift dg {i})))) state substate\n"
         "        returnData) := by\n"
         "  subst hdata\n"
-        "  have hA : ∀ i, (chainA Q i).size = 39 := fun i => by\n"
+        "  have hA : ∀ i, (chainA Q i).size = 41 := fun i => by\n"
         "    rw [ByteArray.size_append, hQ, size_memoryReadBytes (by rw [size_wordBytes]; omega)]\n"
         "  unfold WotsPre\n"
         "  refine Triple.seq (Grown.lift (cost := 4) (fun size gas hs hg => by\n"
@@ -162,7 +162,7 @@ def round_lemma(r: dict) -> str:
         "    sp_stepK\n"
         "    exact Triple.of_imp fun _ h => h) (by omega)) ?_\n"
         f"  refine Triple.seq (storeEnd (pc := {r['store']:#x}) (by sp_code) (by sp_code)\n"
-        "    (by rw [hA]; omega) (by omega) hP8 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)\n"
+        "    (by rw [hA]; omega) (by omega) hP10 hW (by rw [size_ends]) (by unfold WOTS_TOP; omega)\n"
         "    (by omega)) ?_\n"
         f"  refine Triple.seq (Grown.lift (cost := {r['gas']}) (fun size gas hs hg =>\n"
         f"    wots_seg_{i} hfork hQ (by omega) (by omega) hg) (by omega)) ?_\n"
@@ -172,7 +172,7 @@ def round_lemma(r: dict) -> str:
         "  case hF =>\n"
         "    intro f hf\n"
         "    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf\n"
-        "    rcases hf with rfl | rfl | rfl | rfl <;> simp [Apart, hQ, hP8, hW]\n"
+        "    rcases hf with rfl | rfl | rfl | rfl <;> simp [Apart, hQ, hP10, hW]\n"
         "  exact Triple.of_imp fun _ h => Grown.weaken h (fun f hf => hf) (Nat.le_refl _) (by omega)\n\n"
     )
 
@@ -194,33 +194,33 @@ def render_all(rs: list[dict]) -> str:
     pcs = ", ".join(f"{r['ret']:#x}" for r in rs) + f", {EXIT:#x}"
     gases = ", ".join(str(4 + 3 + r["gas"]) for r in rs)
     text += (
-        "/-- The return points of the 36 calls of the chain subroutine. -/\n"
+        "/-- The return points of the 40 calls of the chain subroutine. -/\n"
         f"def RET_PCS : List Nat :=\n  [\n{wrap(pcs)}]\n\n"
         "/-- The return point of the call of chain `k`. -/\n"
         "def retPc (k : Nat) : Nat := RET_PCS.getD k 0\n\n"
-        "/-- The gas of the rounds 1 to 35 but their chains. -/\n"
+        "/-- The gas of the rounds 1 to 39 but their chains. -/\n"
         f"def ROUND_GASES : List Nat :=\n  [0,\n{wrap(gases)}]\n\n"
         "/-- The gas of round `i` but its chain. -/\n"
         "def roundGas (i : Nat) : Nat := ROUND_GASES.getD i 0\n\n"
-        "/-- Round `i`, from 1 to 34, stores the end of chain `i - 1`, then runs chain `i`. -/\n"
+        "/-- Round `i`, from 1 to 38, stores the end of chain `i - 1`, then runs chain `i`. -/\n"
         "theorem wots_round (hfork : .shapella ≤ fork) {dg p ret : U256} {rest : List U256}\n"
-        "    {data Q P8 W : ByteArray} {budget : Nat} {i : Nat} (h1 : 1 ≤ i) (h34 : i ≤ 34)\n"
-        "    (hdata : data = message.data) (hQ : Q.size = 35) (hP8 : P8.size = 8)\n"
+        "    {data Q P10 W : ByteArray} {budget : Nat} {i : Nat} (h1 : 1 ≤ i) (h38 : i ≤ 38)\n"
+        "    (hdata : data = message.data) (hQ : Q.size = 37) (hP10 : P10.size = 10)\n"
         "    (hW : W.size = 32) (hrest : rest.length ≤ 990)\n"
         "    (hb : roundGas i + chainGas (digit (dShift dg i)) ≤ budget) :\n"
         "    Hoare fork (WotsPre message (retPc (i - 1)) (endWord data Q dg p (i - 1))\n"
-        f"        ({stack(0)}) (chainA Q (i - 1)) Q P8 W\n"
+        f"        ({stack(0)}) (chainA Q (i - 1)) Q P10 W\n"
         "        (ends data Q dg p (i - 1)) budget state substate returnData)\n"
         "      (WotsPre message (retPc i) (endWord data Q dg p i)\n"
-        f"        ({stack(0)}) (chainA Q i) Q P8 W\n"
+        f"        ({stack(0)}) (chainA Q i) Q P10 W\n"
         "        (ends data Q dg p i) (budget - (roundGas i + chainGas (digit (dShift dg i))))\n"
         "        state substate returnData) := by\n"
-        "  match i, h1, h34 with\n"
+        "  match i, h1, h38 with\n"
     )
     for r in rs[:-1]:
-        text += (f"  | {r['i']}, _, _ => exact wots_round_{r['i']} hfork hdata hQ hP8 hW hrest hb\n")
+        text += (f"  | {r['i']}, _, _ => exact wots_round_{r['i']} hfork hdata hQ hP10 hW hrest hb\n")
     text += "  | 0, h, _ => exact absurd h (by omega)\n"
-    text += "  | _ + 35, _, h => exact absurd h (by omega)\n\n"
+    text += "  | _ + 39, _, h => exact absurd h (by omega)\n\n"
     return text + "end LeanSphincsFv\n"
 
 

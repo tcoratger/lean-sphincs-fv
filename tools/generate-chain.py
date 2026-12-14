@@ -62,7 +62,7 @@ def dispatch(code: bytes, x: int) -> tuple[int, int, int]:
             raise ValueError(f"unexpected opcode {op:#x} at {pc:#x}")
 
 
-TAIL = bytes.fromhex("602752602852603a5f20")
+TAIL = bytes.fromhex("602952602a52603e5f20")
 
 
 def leaf(code: bytes, x: int, start: int) -> bool:
@@ -139,7 +139,7 @@ def lemma(x: int, ops: int, start: int, gas: int, push0: bool) -> str:
         f"/-- The chain subroutine at digit {x}: {steps} step{'' if steps == 1 else 's'}, for {gas} gas. -/\n"
         f"theorem chain_{x} (hfork : .shapella ≤ fork) {{d v ret : U256}} {{rest : List U256}}\n"
         "    {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}\n"
-        "    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)\n"
+        "    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)\n"
         "    (hrest : rest.length ≤ 1000)\n"
         "    (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)\n"
         f"    (hx : digit d = {x}) (hgas : {gas} ≤ gas) :\n"
@@ -177,7 +177,7 @@ def render(code: bytes) -> str:
         "/-- The chain subroutine, from the digit of its first word. -/\n"
         "theorem chain_digit (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}\n"
         "    {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}\n"
-        "    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)\n"
+        "    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)\n"
         "    (hrest : rest.length ≤ 1000)\n"
         "    (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)\n"
         "    (hgas : chainGas (digit d) ≤ gas) :\n"

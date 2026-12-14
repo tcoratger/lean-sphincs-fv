@@ -8,7 +8,7 @@ public import Mathlib.Data.Nat.Bitwise
 
 - A number holds digits in lanes of `w` bits, the first digit lowest.
 - A product by the number whose lanes are all 1 sums the lanes into its top lane.
-- The code sums the 36 digits of a word this way.
+- The code sums the 40 digits of a word this way.
 -/
 
 @[expose] public section
@@ -275,20 +275,20 @@ theorem lane_add {w n x y : Nat} (hx : x < 2 ^ (w * n)) (hy : y < 2 ^ (w * n))
 
 /-! ## The digit sum of the code -/
 
-/-- The mask of the low nibble of each of 18 bytes. -/
-def M1 : Nat := 0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
-/-- The mask of the low byte of each of 9 lanes of 16 bits. -/
-def M2 : Nat := 0xff00ff00ff00ff00ff00ff00ff00ff00ff
-/-- The ones of 9 lanes of 16 bits. -/
-def K : Nat := 0x100010001000100010001000100010001
+/-- The mask of the low nibble of each of 20 bytes. -/
+def M1 : Nat := 0x0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
+/-- The mask of the low byte of each of 10 lanes of 16 bits. -/
+def M2 : Nat := 0xff00ff00ff00ff00ff00ff00ff00ff00ff00ff
+/-- The ones of 10 lanes of 16 bits. -/
+def K : Nat := 0x1000100010001000100010001000100010001
 
-theorem lane_M1 : ∀ j < 36, lane 4 j M1 = if j % 2 = 0 then 15 else 0 := by
+theorem lane_M1 : ∀ j < 40, lane 4 j M1 = if j % 2 = 0 then 15 else 0 := by
   unfold lane M1; decide
 
-theorem lane_M2 : ∀ b < 18, lane 8 b M2 = if b % 2 = 0 then 255 else 0 := by
+theorem lane_M2 : ∀ b < 20, lane 8 b M2 = if b % 2 = 0 then 255 else 0 := by
   unfold lane M2; decide
 
-theorem K_eq : K = ones 16 9 := by
+theorem K_eq : K = ones 16 10 := by
   unfold K ones; decide
 
 /-- AND with all ones of a lane keeps a digit of the lane. -/
@@ -299,58 +299,58 @@ theorem and_15 {x : Nat} (h : x < 16) : x &&& 15 = x := and_ones (w := 4) h
 
 theorem and_255 {x : Nat} (h : x < 256) : x &&& 255 = x := and_ones (w := 8) h
 
-/-- **The digit sum of the code.** Its four SWAR steps sum the 36 top digits of 4 bits of `a`. -/
+/-- **The digit sum of the code.** Its four SWAR steps sum the 40 top digits of 4 bits of `a`. -/
 theorem swar_sum (a : Nat) :
-    let X := (a / 2 ^ 112 &&& M1) + (a / 2 ^ 116 &&& M1)
-    (((X &&& M2) + (X / 2 ^ 8 &&& M2)) * K % 2 ^ 256 / 2 ^ 128 % 2 ^ 16) =
-      ((List.range 36).map fun i => a / 2 ^ (256 - 4 * (i + 1)) % 16).sum := by
+    let X := (a / 2 ^ 96 &&& M1) + (a / 2 ^ 100 &&& M1)
+    (((X &&& M2) + (X / 2 ^ 8 &&& M2)) * K % 2 ^ 256 / 2 ^ 144 % 2 ^ 16) =
+      ((List.range 40).map fun i => a / 2 ^ (256 - 4 * (i + 1)) % 16).sum := by
   intro X
-  set t := a / 2 ^ 112 with ht
-  have h116 : a / 2 ^ 116 = t / 2 ^ 4 := by
+  set t := a / 2 ^ 96 with ht
+  have h100 : a / 2 ^ 100 = t / 2 ^ 4 := by
     rw [ht, Nat.div_div_eq_div_mul, ← Nat.pow_add]
   -- The digits of `t`, the lowest first.
   set n : Nat → Nat := fun j => lane 4 j t with hn
   have hn16 : ∀ j, n j < 16 := fun j => lane_lt 4 j t
   -- The bytes of the two masked words.
-  have hA : ∀ b < 18, lane 8 b (t &&& M1) = n (2 * b) := by
+  have hA : ∀ b < 20, lane 8 b (t &&& M1) = n (2 * b) := by
     intro b hb
     rw [show 8 = 2 * 4 by rfl, lane_double, lane_and, lane_and, lane_M1 _ (by omega),
       lane_M1 _ (by omega)]
     simp only [show (2 * b) % 2 = 0 by omega, show (2 * b + 1) % 2 = 1 by omega, ↓reduceIte,
       Nat.reduceEqDiff, Nat.and_zero, Nat.mul_zero, Nat.add_zero]
     exact and_15 (hn16 _)
-  have hB : ∀ b < 18, lane 8 b (t / 2 ^ 4 &&& M1) = n (2 * b + 1) := by
+  have hB : ∀ b < 20, lane 8 b (t / 2 ^ 4 &&& M1) = n (2 * b + 1) := by
     intro b hb
     rw [show 8 = 2 * 4 by rfl, lane_double, lane_and, lane_and, lane_shift, lane_shift,
       lane_M1 _ (by omega), lane_M1 _ (by omega)]
     simp only [show (2 * b) % 2 = 0 by omega, show (2 * b + 1) % 2 = 1 by omega, ↓reduceIte,
       Nat.reduceEqDiff, Nat.and_zero, Nat.mul_zero, Nat.add_zero]
     exact and_15 (hn16 _)
-  have hM1 : M1 < 2 ^ (8 * 18) := by unfold M1; decide
-  have hM2 : M2 < 2 ^ (16 * 9) := by unfold M2; decide
-  have hX : ∀ b < 18, lane 8 b X = n (2 * b) + n (2 * b + 1) := by
+  have hM1 : M1 < 2 ^ (8 * 20) := by unfold M1; decide
+  have hM2 : M2 < 2 ^ (16 * 10) := by unfold M2; decide
+  have hX : ∀ b < 20, lane 8 b X = n (2 * b) + n (2 * b + 1) := by
     intro b hb
-    have := lane_add (n := 18) (x := t &&& M1) (y := t / 2 ^ 4 &&& M1)
+    have := lane_add (n := 20) (x := t &&& M1) (y := t / 2 ^ 4 &&& M1)
       (Nat.lt_of_le_of_lt Nat.and_le_right hM1)
       (Nat.lt_of_le_of_lt Nat.and_le_right hM1) (fun k hk => by
         rw [hA k hk, hB k hk]; have := hn16 (2 * k); have := hn16 (2 * k + 1); omega) hb
     rw [hA b hb, hB b hb] at this
-    simp only [X, h116]
+    simp only [X, h100]
     exact this
-  have hXlt : X < 2 ^ (8 * 18) := by
-    have h1 : (a / 2 ^ 112 &&& M1) ≤ M1 := Nat.and_le_right
-    have h2 : (a / 2 ^ 116 &&& M1) ≤ M1 := Nat.and_le_right
-    have : 2 * M1 < 2 ^ (8 * 18) := by unfold M1; decide
+  have hXlt : X < 2 ^ (8 * 20) := by
+    have h1 : (a / 2 ^ 96 &&& M1) ≤ M1 := Nat.and_le_right
+    have h2 : (a / 2 ^ 100 &&& M1) ≤ M1 := Nat.and_le_right
+    have : 2 * M1 < 2 ^ (8 * 20) := by unfold M1; decide
     simp only [X]
     omega
-  have hC : ∀ l < 9, lane 16 l (X &&& M2) = lane 8 (2 * l) X := by
+  have hC : ∀ l < 10, lane 16 l (X &&& M2) = lane 8 (2 * l) X := by
     intro l hl
     rw [show 16 = 2 * 8 by rfl, lane_double, lane_and, lane_and, lane_M2 _ (by omega),
       lane_M2 _ (by omega)]
     simp only [show (2 * l) % 2 = 0 by omega, show (2 * l + 1) % 2 = 1 by omega, ↓reduceIte,
       Nat.reduceEqDiff, Nat.and_zero, Nat.mul_zero, Nat.add_zero]
     exact and_255 (lane_lt 8 _ _)
-  have hD : ∀ l < 9, lane 16 l (X / 2 ^ 8 &&& M2) = lane 8 (2 * l + 1) X := by
+  have hD : ∀ l < 10, lane 16 l (X / 2 ^ 8 &&& M2) = lane 8 (2 * l + 1) X := by
     intro l hl
     rw [show 16 = 2 * 8 by rfl, lane_double, lane_and, lane_and, lane_shift, lane_shift,
       lane_M2 _ (by omega), lane_M2 _ (by omega)]
@@ -358,26 +358,26 @@ theorem swar_sum (a : Nat) :
       Nat.reduceEqDiff, Nat.and_zero, Nat.mul_zero, Nat.add_zero]
     exact and_255 (lane_lt 8 _ _)
   set Y := (X &&& M2) + (X / 2 ^ 8 &&& M2) with hYdef
-  have hY : ∀ l < 9, lane 16 l Y = lane 8 (2 * l) X + lane 8 (2 * l + 1) X := by
+  have hY : ∀ l < 10, lane 16 l Y = lane 8 (2 * l) X + lane 8 (2 * l + 1) X := by
     intro l hl
-    have := lane_add (n := 9) (x := X &&& M2) (y := X / 2 ^ 8 &&& M2)
+    have := lane_add (n := 10) (x := X &&& M2) (y := X / 2 ^ 8 &&& M2)
       (Nat.lt_of_le_of_lt Nat.and_le_right hM2)
       (Nat.lt_of_le_of_lt Nat.and_le_right hM2) (fun k hk => by
         rw [hC k hk, hD k hk]; have := lane_lt 8 (2 * k) X; have := lane_lt 8 (2 * k + 1) X
         omega) hl
     rw [hC l hl, hD l hl] at this
     exact this
-  have hYlt : Y < 2 ^ (16 * 9) := by
+  have hYlt : Y < 2 ^ (16 * 10) := by
     have h1 : (X &&& M2) ≤ M2 := Nat.and_le_right
     have h2 : (X / 2 ^ 8 &&& M2) ≤ M2 := Nat.and_le_right
-    have : 2 * M2 < 2 ^ (16 * 9) := by unfold M2; decide
+    have : 2 * M2 < 2 ^ (16 * 10) := by unfold M2; decide
     omega
-  -- The product by the ones puts the sum of the 9 lanes of `Y` in lane 8.
-  have hmod : Y * K % 2 ^ 256 / 2 ^ 128 % 2 ^ 16 = Y * K / 2 ^ 128 % 2 ^ 16 := by
+  -- The product by the ones puts the sum of the 10 lanes of `Y` in lane 9.
+  have hmod : Y * K % 2 ^ 256 / 2 ^ 144 % 2 ^ 16 = Y * K / 2 ^ 144 % 2 ^ 16 := by
     rw [← Nat.mod_mul_right_div_self, ← Nat.mod_mul_right_div_self (Y * K),
       Nat.mod_mod_of_dvd _ (by decide)]
-  set C := (List.range 9).map fun l => lane 16 l Y with hCdef
-  have hCsum : C.sum = ((List.range 36).map n).sum := by
+  set C := (List.range 10).map fun l => lane 16 l Y with hCdef
+  have hCsum : C.sum = ((List.range 40).map n).sum := by
     simp only [hCdef, List.range_succ, List.range_zero, List.map_append, List.map_cons,
       List.map_nil, List.sum_append, List.sum_cons, List.sum_nil, List.nil_append]
     simp (disch := omega) only [hY, hX]
@@ -392,11 +392,11 @@ theorem swar_sum (a : Nat) :
         simp only [List.map_cons, List.sum_cons, List.length_cons]
         have := hn16 x
         omega
-    have := this (List.range 36)
+    have := this (List.range 40)
     simp only [List.length_range] at this
     omega
   have htop := lanes_mul_ones_top (w := 16) (C := C) (by simp [hCdef]) hsum
-  rw [show C.length = 9 by simp [hCdef], ← eq_lanes hYlt, ← K_eq] at htop
+  rw [show C.length = 10 by simp [hCdef], ← eq_lanes hYlt, ← K_eq] at htop
   rw [hmod, htop, hCsum]
   simp only [List.range_succ, List.range_zero, List.map_append, List.map_cons, List.map_nil,
     List.sum_append, List.sum_cons, List.sum_nil, List.nil_append, hn, lane, ht,

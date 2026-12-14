@@ -29,7 +29,7 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 /-- The chain subroutine at digit 0: 15 steps, for 1053 gas. -/
 theorem chain_0 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 0) (hgas : 1053 ≤ gas) :
@@ -52,7 +52,7 @@ theorem chain_0 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 1: 14 steps, for 991 gas. -/
 theorem chain_1 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 1) (hgas : 991 ≤ gas) :
@@ -71,7 +71,7 @@ theorem chain_1 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 2: 13 steps, for 929 gas. -/
 theorem chain_2 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 2) (hgas : 929 ≤ gas) :
@@ -90,7 +90,7 @@ theorem chain_2 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 3: 12 steps, for 866 gas. -/
 theorem chain_3 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 3) (hgas : 866 ≤ gas) :
@@ -109,7 +109,7 @@ theorem chain_3 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 4: 11 steps, for 805 gas. -/
 theorem chain_4 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 4) (hgas : 805 ≤ gas) :
@@ -128,7 +128,7 @@ theorem chain_4 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 5: 10 steps, for 742 gas. -/
 theorem chain_5 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 5) (hgas : 742 ≤ gas) :
@@ -147,7 +147,7 @@ theorem chain_5 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 6: 9 steps, for 662 gas. -/
 theorem chain_6 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 6) (hgas : 662 ≤ gas) :
@@ -166,7 +166,7 @@ theorem chain_6 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 7: 8 steps, for 596 gas. -/
 theorem chain_7 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 7) (hgas : 596 ≤ gas) :
@@ -185,7 +185,7 @@ theorem chain_7 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 8: 7 steps, for 533 gas. -/
 theorem chain_8 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 8) (hgas : 533 ≤ gas) :
@@ -204,7 +204,7 @@ theorem chain_8 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 9: 6 steps, for 471 gas. -/
 theorem chain_9 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 9) (hgas : 471 ≤ gas) :
@@ -223,7 +223,7 @@ theorem chain_9 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
 /-- The chain subroutine at digit 10: 5 steps, for 408 gas. -/
 theorem chain_10 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 10) (hgas : 408 ≤ gas) :
@@ -242,7 +242,7 @@ theorem chain_10 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
 /-- The chain subroutine at digit 11: 4 steps, for 348 gas. -/
 theorem chain_11 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 11) (hgas : 348 ≤ gas) :
@@ -261,7 +261,7 @@ theorem chain_11 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
 /-- The chain subroutine at digit 12: 3 steps, for 285 gas. -/
 theorem chain_12 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 12) (hgas : 285 ≤ gas) :
@@ -280,7 +280,7 @@ theorem chain_12 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
 /-- The chain subroutine at digit 13: 2 steps, for 205 gas. -/
 theorem chain_13 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 13) (hgas : 205 ≤ gas) :
@@ -299,7 +299,7 @@ theorem chain_13 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
 /-- The chain subroutine at digit 14: 1 step, for 138 gas. -/
 theorem chain_14 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 14) (hgas : 138 ≤ gas) :
@@ -318,7 +318,7 @@ theorem chain_14 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256
 /-- The chain subroutine at digit 15: 0 steps, for 75 gas. -/
 theorem chain_15 (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hx : digit d = 15) (hgas : 75 ≤ gas) :
@@ -342,7 +342,7 @@ def chainGas (x : Nat) : Nat := CHAIN_GASES.getD x 0
 /-- The chain subroutine, from the digit of its first word. -/
 theorem chain_digit (hfork : .shapella ≤ fork) {d v ret : U256} {rest : List U256}
     {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : chainGas (digit d) ≤ gas) :

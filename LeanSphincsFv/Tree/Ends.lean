@@ -25,24 +25,24 @@ open EthLib.Execution.State (TransactionState)
 
 /-- PUSH32 of `K_WORD`, PUSH1 1, DUP6. -/
 def lastHeadBytes : List UInt8 :=
-  [0x7f, 0x28, 0x3a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  [0x7f, 0x2a, 0x3e, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0x60, 0x01, 0x85]
 
-/-- PUSH5 of `z` in word 2, the address word written at 8, and the bit. -/
+/-- PUSH5 of `z` in word 2, the address word written at 0x0a, and the bit. -/
 def lastMidBytes (z : Nat) : List UInt8 :=
-  [0x64, UInt8.ofNat z, 0, 0, 0, 0, 0x81, 0x89, 0x17, 0x17, 0x60, 0x08, 0x52, 0x16, 0x1a]
+  [0x64, UInt8.ofNat z, 0, 0, 0, 0, 0x81, 0x89, 0x17, 0x17, 0x60, 0x0a, 0x52, 0x16, 0x1a]
 
 /-- SWAP2, the hash, the hash written at its place, and the sibling copied at the other. -/
 def lastTailBytes : List UInt8 :=
-  [0x91, 0x60, 0x4c, 0x5f, 0x20, 0x83, 0x52, 0x01, 0x90, 0x60, 0x62, 0x03, 0x37]
+  [0x91, 0x60, 0x52, 0x5f, 0x20, 0x83, 0x52, 0x01, 0x90, 0x60, 0x68, 0x03, 0x37]
 
 /-- The bytes of the last level, of height `z`, whose sibling lies `o` bytes after the path. -/
 def lastBytes (z o : Nat) : List UInt8 :=
   offBytes o ++ lastHeadBytes ++ shiftBytes z ++ lastMidBytes z ++ lastTailBytes
 
-/-- PUSH1 `Z`, SHR, OR, OR, the address word written at 8, the hash, SWAP1, JUMP. -/
+/-- PUSH1 `Z`, SHR, OR, OR, the address word written at 0x0a, the hash, SWAP1, JUMP. -/
 def rootBytes (Z : Nat) : List UInt8 :=
-  [0x60, UInt8.ofNat Z, 0x1c, 0x17, 0x17, 0x60, 0x08, 0x52, 0x60, 0x4c, 0x5f, 0x20, 0x90, 0x56]
+  [0x60, UInt8.ofNat Z, 0x1c, 0x17, 0x17, 0x60, 0x0a, 0x52, 0x60, 0x52, 0x5f, 0x20, 0x90, 0x56]
 
 variable {fork : Fork} {message : Message fork} {state : TransactionState} {substate : Substate}
   {returnData : ByteArray} {pc size gas : Nat} {facts : List (Nat × ByteArray)} {rest : List U256}
@@ -69,16 +69,16 @@ theorem lastHeadSeg (h : CodeAt pc lastHeadBytes) {o p q t base A : U256}
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   exact Triple.of_imp fun _ h => h
 
-/-- The address word written at 8, and the bit of the index. -/
+/-- The address word written at 0x0a, and the bit of the index. -/
 theorem lastMidSeg {z : Nat} (h : CodeAt pc (lastMidBytes z)) (hz : z < 256)
-    {s o p q t base A : U256} {P8 X Y : ByteArray} {F : List (Nat × ByteArray)}
-    (hP : P8.size = 8) (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size)
+    {s o p q t base A : U256} {P10 X Y : ByteArray} {F : List (Nat × ByteArray)}
+    (hP : P10.size = 10) (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true) (hsize : 0x60 ≤ size)
     (hrest : rest.length ≤ 1000) (hgas : 27 ≤ gas) :
     Hoare fork (Known CODE message pc (s :: 1 :: K_WORD :: o :: p :: q :: t :: base :: A :: rest)
-        size ((0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
+        size ((0x2a, X) :: (0x3e, Y) :: (0, P10) :: F) gas state substate returnData)
       (Known CODE message (pc + 15) (getByte (bitwiseAnd s 1) K_WORD :: o :: p :: q :: t :: base ::
           A :: rest) size
-        ((8, wordBytes (levelWord base s z)) :: (0x28, X) :: (0x3a, Y) :: (0, P8) :: F)
+        ((0x0a, wordBytes (levelWord base s z)) :: (0x2a, X) :: (0x3e, Y) :: (0, P10) :: F)
         (gas - 27) state substate returnData) := by
   have hl := fun k hk => h.lt (k := k) hk
   have hg := fun k hk => h.get (k := k) hk
@@ -87,9 +87,9 @@ theorem lastMidSeg {z : Nat} (h : CodeAt pc (lastMidBytes z)) (hz : z < 256)
   have p0 : pushData CODE (pc + 0) 5 = BitVec.ofNat 256 (z * 2 ^ 32) := by
     rw [hp 0 5 (by decide)]
     simp [List.range_succ, EthLib.Base.ByteOrder.ofBE_cons, Nat.mod_eq_of_lt hz]
-  have p10 : pushData CODE (pc + 10) 1 = 8 := by
+  have p10 : pushData CODE (pc + 10) 1 = 0x0a := by
     rw [hp 10 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have hF8 := keep_tree hF (s := 8) (l := 32)
+  have hF8 := keep_tree hF (s := 0x0a) (l := 32)
   rw [show pc = pc + 0 from rfl]
   sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
@@ -107,38 +107,38 @@ theorem lastMidSeg {z : Nat} (h : CodeAt pc (lastMidBytes z)) (hz : z < 256)
 /-- The hash of the last level, written at its place, and the sibling copied at the other. -/
 theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (b : Bool)
     {o p t base A w : U256}
-    {P8 X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P8.size = 8) (hX : X.size = 18)
-    (hY : Y.size = 18) (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size)
+    {P10 X Y : ByteArray} {F : List (Nat × ByteArray)} (hP : P10.size = 10) (hX : X.size = 20)
+    (hY : Y.size = 20) (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true) (hsize : 0x60 ≤ size)
     (hrest : rest.length ≤ 1000) (hgas : 80 ≤ gas) :
-    Hoare fork (Known CODE message pc (BitVec.ofNat 256 (place b) :: o :: p :: 0x12 :: t :: base ::
+    Hoare fork (Known CODE message pc (BitVec.ofNat 256 (place b) :: o :: p :: 0x14 :: t :: base ::
           A :: rest) size
-        ((8, wordBytes w) :: (0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
+        ((0x0a, wordBytes w) :: (0x2a, X) :: (0x3e, Y) :: (0, P10) :: F) gas state substate returnData)
       (Known CODE message (pc + 13) (t :: base :: A :: rest) size
-        ((0x28, levelLeft b (memoryReadBytes (wordBytes (levelHash P8 w X Y)) 0 18)
-            ⟨(bufferRead message.data (add p o).toNat 18).toArray⟩) ::
-          (0x3a, levelRight b (memoryReadBytes (wordBytes (levelHash P8 w X Y)) 0 18)
-            ⟨(bufferRead message.data (add p o).toNat 18).toArray⟩) :: (0, P8) :: F)
+        ((0x2a, levelLeft b (memoryReadBytes (wordBytes (levelHash P10 w X Y)) 0 20)
+            ⟨(bufferRead message.data (add p o).toNat 20).toArray⟩) ::
+          (0x3e, levelRight b (memoryReadBytes (wordBytes (levelHash P10 w X Y)) 0 20)
+            ⟨(bufferRead message.data (add p o).toNat 20).toArray⟩) :: (0, P10) :: F)
         (gas - 80) state substate returnData) := by
   have hl := fun k hk => h.lt (k := k) hk
   have hg := fun k hk => h.get (k := k) hk
   have hp := fun k n hk => h.push (k := k) (n := n) hk
   simp only [lastTailBytes, List.length_cons, List.length_nil, Nat.reduceAdd] at hl hg hp
-  have p1 : pushData CODE (pc + 1) 1 = 0x4c := by
+  have p1 : pushData CODE (pc + 1) 1 = 0x52 := by
     rw [hp 1 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have p9 : pushData CODE (pc + 9) 1 = 0x62 := by
+  have p9 : pushData CODE (pc + 9) 1 = 0x68 := by
     rw [hp 9 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have hF1 := keep_tree hF (s := 0x28) (l := 32)
-  have hF2 := keep_tree hF (s := 0x3a) (l := 32)
-  have hF3 := keep_tree hF (s := 0x28) (l := 18)
-  have hF4 := keep_tree hF (s := 0x3a) (l := 18)
+  have hF1 := keep_tree hF (s := 0x2a) (l := 32)
+  have hF2 := keep_tree hF (s := 0x3e) (l := 32)
+  have hF3 := keep_tree hF (s := 0x2a) (l := 20)
+  have hF4 := keep_tree hF (s := 0x3e) (l := 20)
   rw [show pc = pc + 0 from rfl]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, p1, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  refine Triple.seq (keccak256_known_read (start := 0) (length := 0x4c) (hl 4 (by decide))
+  refine Triple.seq (keccak256_known_read (start := 0) (length := 0x52) (hl 4 (by decide))
     (by simpa using hg 4 (by decide) (hl 4 (by decide)))
     (readFacts_level hP (size_wordBytes _) hX hY) (by evm_mem <;> omega)) ?_
-  rw [show gas - 8 - keccak256Cost 0x4c = gas - 56 by evm_mem <;> omega,
+  rw [show gas - 8 - keccak256Cost 0x52 = gas - 56 by evm_mem <;> omega,
     show pc + 4 + 1 = pc + 5 from rfl]
   cases b <;> simp only [place, Bool.false_eq_true, ↓reduceIte, levelLeft, levelRight]
   · sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
@@ -171,9 +171,9 @@ theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (
       Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, decide_true, decide_false,
       Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, Bool.false_eq_true, ↓reduceIte,
       List.cons_append, List.nil_append, List.append_nil] at hk
-    have hk' := hk.read (start := 0x3a)
-      (bytes := wordBytes (keccak (P8 ++ (wordBytes w ++ (X ++ Y))))) (offset := 0)
-      (length := 18) (by simp) (by rw [size_wordBytes]; omega)
+    have hk' := hk.read (start := 0x3e)
+      (bytes := wordBytes (keccak (P10 ++ (wordBytes w ++ (X ++ Y))))) (offset := 0)
+      (length := 20) (by simp) (by rw [size_wordBytes]; omega)
     refine hk'.mono fun f hf => ?_
     simp only [List.mem_cons] at hf ⊢
     rcases hf with rfl | rfl | rfl | hf
@@ -187,18 +187,18 @@ theorem lastTailSeg (hfork : .shapella ≤ fork) (h : CodeAt pc lastTailBytes) (
 /-- The gas of the last level. -/
 def LAST_GAS : Nat := 125
 
-/-- The last level, of height `z`, from the two values at 0x28 and 0x3a to the next two. -/
+/-- The last level, of height `z`, from the two values at 0x2a and 0x3e to the next two. -/
 theorem lastStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (lastBytes z o))
-    (hz : z < 256) (ho : o < 65536) (ho12 : o ≠ 0x12) {p t base A : U256} {P8 X Y : ByteArray}
-    {F : List (Nat × ByteArray)} (hP : P8.size = 8) (hX : X.size = 18) (hY : Y.size = 18)
-    (hF : ∀ f ∈ F, Apart 8 0x52 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 900)
+    (hz : z < 256) (ho : o < 65536) (ho14 : o ≠ 0x14) {p t base A : U256} {P10 X Y : ByteArray}
+    {F : List (Nat × ByteArray)} (hP : P10.size = 10) (hX : X.size = 20) (hY : Y.size = 20)
+    (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true) (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 900)
     (hgas : LAST_GAS ≤ gas) :
-    Hoare fork (Known CODE message pc (p :: 0x12 :: t :: base :: A :: rest) size
-        ((0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
+    Hoare fork (Known CODE message pc (p :: 0x14 :: t :: base :: A :: rest) size
+        ((0x2a, X) :: (0x3e, Y) :: (0, P10) :: F) gas state substate returnData)
       (Known CODE message (pc + (lastBytes z o).length) (t :: base :: A :: rest) size
-        ((0x28, levelLeft (bit (t >>> z)) (levelNode P8 base t z X Y) (sibling message.data p o)) ::
-          (0x3a, levelRight (bit (t >>> z)) (levelNode P8 base t z X Y)
-            (sibling message.data p o)) :: (0, P8) :: F)
+        ((0x2a, levelLeft (bit (t >>> z)) (levelNode P10 base t z X Y) (sibling message.data p o)) ::
+          (0x3e, levelRight (bit (t >>> z)) (levelNode P10 base t z X Y)
+            (sibling message.data p o)) :: (0, P10) :: F)
         (gas - LAST_GAS) state substate returnData) := by
   unfold LAST_GAS at *
   have hO : CodeAt pc (offBytes o) := h.left.left.left.left
@@ -221,7 +221,7 @@ theorem lastStep (hfork : .shapella ≤ fork) {z o : Nat} (h : CodeAt pc (lastBy
     simp only [lastBytes, List.length_append]
     rfl
   rw [hlen, ← Nat.add_assoc, ← Nat.add_assoc, ← Nat.add_assoc, ← Nat.add_assoc]
-  refine Triple.seq (offSeg hO ho (y := 0x12) (fun h => absurd h ho12) (by simp; omega)
+  refine Triple.seq (offSeg hO ho (y := 0x14) (fun h => absurd h ho14) (by simp; omega)
     (by omega)) ?_
   refine Triple.seq (lastHeadSeg hH (by omega) (by omega)) ?_
   refine Triple.seq (shiftSeg hfork hS hz (by simp; omega) (by omega)) ?_
@@ -240,15 +240,15 @@ def ROOT_GAS : Nat := 82
 
 /-- The root of height `Z` hashes the two values under its address word, and jumps back. -/
 theorem rootStep (hfork : .shapella ≤ fork) {Z : Nat} (h : CodeAt pc (rootBytes Z))
-    (hZ : Z < 256) {t base ret : U256} {P8 X Y : ByteArray} {F : List (Nat × ByteArray)}
-    (hP : P8.size = 8) (hX : X.size = 18) (hY : Y.size = 18) (hF : ∀ f ∈ F, Apart 8 0x52 f = true)
+    (hZ : Z < 256) {t base ret : U256} {P10 X Y : ByteArray} {F : List (Nat × ByteArray)}
+    (hP : P10.size = 10) (hX : X.size = 20) (hY : Y.size = 20) (hF : ∀ f ∈ F, Apart 0x0a 0x54 f = true)
     (hsize : 0x60 ≤ size) (hrest : rest.length ≤ 1000)
     (hret : isValidJumpDest (validJumpDestinations CODE) ret.toNat = true)
     (hgas : ROOT_GAS ≤ gas) :
     Hoare fork (Known CODE message pc (t :: base :: BitVec.ofNat 256 (Z * 2 ^ 32) :: ret :: rest)
-        size ((0x28, X) :: (0x3a, Y) :: (0, P8) :: F) gas state substate returnData)
-      (Known CODE message ret.toNat (levelHash P8 (levelWord base (t >>> Z) Z) X Y :: rest) size
-        ((8, wordBytes (levelWord base (t >>> Z) Z)) :: (0x28, X) :: (0x3a, Y) :: (0, P8) :: F)
+        size ((0x2a, X) :: (0x3e, Y) :: (0, P10) :: F) gas state substate returnData)
+      (Known CODE message ret.toNat (levelHash P10 (levelWord base (t >>> Z) Z) X Y :: rest) size
+        ((0x0a, wordBytes (levelWord base (t >>> Z) Z)) :: (0x2a, X) :: (0x3e, Y) :: (0, P10) :: F)
         (gas - ROOT_GAS) state substate returnData) := by
   unfold ROOT_GAS at *
   have hl := fun k hk => h.lt (k := k) hk
@@ -258,11 +258,11 @@ theorem rootStep (hfork : .shapella ≤ fork) {Z : Nat} (h : CodeAt pc (rootByte
   have p0 : pushData CODE (pc + 0) 1 = BitVec.ofNat 256 Z := by
     rw [hp 0 1 (by decide)]
     simp [EthLib.Base.ByteOrder.ofBE_cons, Nat.mod_eq_of_lt hZ]
-  have p5 : pushData CODE (pc + 5) 1 = 8 := by
+  have p5 : pushData CODE (pc + 5) 1 = 0x0a := by
     rw [hp 5 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have p8 : pushData CODE (pc + 8) 1 = 0x4c := by
+  have p8 : pushData CODE (pc + 8) 1 = 0x52 := by
     rw [hp 8 1 (by decide)]; simp [EthLib.Base.ByteOrder.ofBE_cons]
-  have hF8 := keep_tree hF (s := 8) (l := 32)
+  have hF8 := keep_tree hF (s := 0x0a) (l := 32)
   rw [show pc = pc + 0 from rfl]
   sp_stepK at [hl, hg, p0, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
@@ -276,11 +276,11 @@ theorem rootStep (hfork : .shapella ≤ fork) {Z : Nat} (h : CodeAt pc (rootByte
     List.nil_append]
   sp_stepK at [hl, hg, p8, List.getD_cons_succ, List.getD_cons_zero]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
-  refine Triple.seq (keccak256_known_read (start := 0) (length := 0x4c) (hl 11 (by decide))
+  refine Triple.seq (keccak256_known_read (start := 0) (length := 0x52) (hl 11 (by decide))
     (by simpa using hg 11 (by decide) (hl 11 (by decide)))
     (readFacts_level hP (size_wordBytes _) hX hY) (by evm_mem <;> omega)) ?_
   rw [show pc + 11 + 1 = pc + 12 from rfl,
-    show gas - 23 - keccak256Cost 0x4c = gas - 71 by evm_mem <;> omega]
+    show gas - 23 - keccak256Cost 0x52 = gas - 71 by evm_mem <;> omega]
   sp_stepK at [hl, hg, List.getD_cons_succ, List.getD_cons_zero]
   refine Triple.seq (Known.of_at fun _ => jump (hl 13 (by decide))
     (by simpa using hg 13 (by decide) (hl 13 (by decide))) (by omega) hret) ?_

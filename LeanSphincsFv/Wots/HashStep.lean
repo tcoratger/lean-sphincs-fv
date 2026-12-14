@@ -5,7 +5,7 @@ public import LeanSphincsFv.Steps
 /-!
 # One hash of a chain
 
-- A step writes its index at 0x27 and its value at 0x28, then hashes the 58 bytes from 0.
+- A step writes its index at 0x29 and its value at 0x2a, then hashes the 62 bytes from 0.
 - The 43 bytes of a step are the same at every place of the code but the index.
 -/
 
@@ -19,17 +19,17 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open NatCode (natByte)
 
-/-- The code holds the end of a step at `pc`: two stores, then the hash of 0x3a bytes from 0. -/
+/-- The code holds the end of a step at `pc`: two stores, then the hash of 0x3e bytes from 0. -/
 def TailAt (pc : Nat) : Prop :=
   pc + 10 ≤ CODE_SIZE ∧
   natByte CODE_NUMBER CODE_SIZE pc = 0x60 ∧
-  CODE_NUMBER >>> (8 * (CODE_SIZE - 1 - (pc + 1))) % 256 ^ 1 = 0x27 ∧
+  CODE_NUMBER >>> (8 * (CODE_SIZE - 1 - (pc + 1))) % 256 ^ 1 = 0x29 ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 2) = 0x52 ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 3) = 0x60 ∧
-  CODE_NUMBER >>> (8 * (CODE_SIZE - 1 - (pc + 4))) % 256 ^ 1 = 0x28 ∧
+  CODE_NUMBER >>> (8 * (CODE_SIZE - 1 - (pc + 4))) % 256 ^ 1 = 0x2a ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 5) = 0x52 ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 6) = 0x60 ∧
-  CODE_NUMBER >>> (8 * (CODE_SIZE - 1 - (pc + 7))) % 256 ^ 1 = 0x3a ∧
+  CODE_NUMBER >>> (8 * (CODE_SIZE - 1 - (pc + 7))) % 256 ^ 1 = 0x3e ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 8) = 0x5f ∧
   natByte CODE_NUMBER CODE_SIZE (pc + 9) = 0x20
 
@@ -44,19 +44,19 @@ def StepAt (pc j : Nat) : Prop :=
 def StepAt0 (pc : Nat) : Prop :=
   pc < CODE_SIZE ∧ natByte CODE_NUMBER CODE_SIZE pc = 0x5f ∧ TailAt (pc + 1)
 
-/-- The word that a step of index `j` writes at 0x27: `j` in its high byte. -/
+/-- The word that a step of index `j` writes at 0x29: `j` in its high byte. -/
 def indexWord (j : Nat) : U256 := BitVec.ofNat 256 (j * 2 ^ 248)
 
-/-- The hash of the step of index `j`: of `A`, the byte `j`, then the 18 high bytes of `v`. -/
+/-- The hash of the step of index `j`: of `A`, the byte `j`, then the 20 high bytes of `v`. -/
 def stepWord (A : ByteArray) (j : Nat) (v : U256) : U256 :=
   keccak (A ++ (memoryReadBytes (wordBytes (indexWord j)) 0 1 ++
-    memoryReadBytes (wordBytes v) 0 18))
+    memoryReadBytes (wordBytes v) 0 20))
 
-/-- The 58 bytes that a step hashes, read along its facts. -/
-theorem readFacts_step {A B v : ByteArray} {F : List (Nat × ByteArray)} (hA : A.size = 0x27)
+/-- The 62 bytes that a step hashes, read along its facts. -/
+theorem readFacts_step {A B v : ByteArray} {F : List (Nat × ByteArray)} (hA : A.size = 0x29)
     (hB : B.size = 1) (hv : v.size = 32) :
-    readFacts ((0x28, v) :: (0x27, B) :: (0, A) :: F) 0 58 =
-      some (A ++ (B ++ memoryReadBytes v 0 18)) := by
+    readFacts ((0x2a, v) :: (0x29, B) :: (0, A) :: F) 0 62 =
+      some (A ++ (B ++ memoryReadBytes v 0 20)) := by
   sp_read [hA, hB, hv]
   done
 
@@ -66,10 +66,10 @@ variable {fork : Fork} {message : Message fork} {state : TransactionState} {subs
 /-- The end of a step hashes the value under the index word, and keeps the facts. -/
 theorem tailStep {pc j : Nat} (hs : TailAt pc) (hfork : .shapella ≤ fork) {v : U256}
     {rest : List U256} {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    -- The 39 bytes before the index.
-    (hA : A.size = 0x27)
-    -- The other facts lie apart from 0x27 to 0x48.
-    (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    -- The 41 bytes before the index.
+    (hA : A.size = 0x29)
+    -- The other facts lie apart from 0x29 to 0x4a.
+    (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1020) (hgas : 59 ≤ gas) :
     Hoare fork (Known CODE message pc (indexWord j :: v :: rest) size ((0, A) :: F) gas state
         substate returnData)
@@ -91,15 +91,15 @@ theorem tailStep {pc j : Nat} (hs : TailAt pc) (hfork : .shapella ≤ fork) {v :
   have c6 : CODE[pc + 6] = 0x60 := by simp only [CODE, NatCode.getElem_ofNat]; exact b6
   have c8 : CODE[pc + 8] = 0x5f := by simp only [CODE, NatCode.getElem_ofNat]; exact b8
   have c9 : CODE[pc + 9] = 0x20 := by simp only [CODE, NatCode.getElem_ofNat]; exact b9
-  have p0 : pushData CODE pc 1 = 0x27 := by
+  have p0 : pushData CODE pc 1 = 0x29 := by
     rw [CODE, NatCode.pushData_ofNat _ _ _ _ (by omega), d0]; rfl
-  have p3 : pushData CODE (pc + 3) 1 = 0x28 := by
+  have p3 : pushData CODE (pc + 3) 1 = 0x2a := by
     rw [CODE, NatCode.pushData_ofNat _ _ _ _ (by omega), d3]; rfl
-  have p6 : pushData CODE (pc + 6) 1 = 0x3a := by
+  have p6 : pushData CODE (pc + 6) 1 = 0x3e := by
     rw [CODE, NatCode.pushData_ofNat _ _ _ _ (by omega), d6]; rfl
-  have hF1 : F.flatMap (outside 39 32) = F := flatMap_outside fun f hf => Apart.mono (hF f hf)
+  have hF1 : F.flatMap (outside 41 32) = F := flatMap_outside fun f hf => Apart.mono (hF f hf)
     (by omega) (by omega)
-  have hF2 : F.flatMap (outside 40 32) = F := flatMap_outside fun f hf => Apart.mono (hF f hf)
+  have hF2 : F.flatMap (outside 42 32) = F := flatMap_outside fun f hf => Apart.mono (hF f hf)
     (by omega) (by omega)
   evm_stepK [l0, c0, p0]
   refine Triple.seq (mstore_known_fit l2 c2 (by simp; omega) (by omega)) ?_
@@ -110,18 +110,18 @@ theorem tailStep {pc j : Nat} (hs : TailAt pc) (hfork : .shapella ≤ fork) {v :
   evm_stepK [l8, c8]
   simp only [decide_true, ↓reduceIte, List.singleton_append, List.flatMap_cons, outside, Apart,
     hF1, hF2, hA, Nat.zero_add, Nat.reduceLeDiff, Bool.true_or]
-  refine Triple.seq (keccak256_known_read (start := 0) (length := 58) l9 c9
+  refine Triple.seq (keccak256_known_read (start := 0) (length := 62) l9 c9
     (readFacts_step hA (size_memoryReadBytes (by rw [size_wordBytes]; omega)) (size_wordBytes v))
     (by evm_mem; omega)) ?_
   refine Triple.of_imp fun _ h => ?_
-  have hg : gas - 17 - keccak256Cost 58 = gas - 59 := by evm_mem; omega
+  have hg : gas - 17 - keccak256Cost 62 = gas - 59 := by evm_mem; omega
   rw [show pc + 9 + 1 = pc + 10 by omega, hg] at h
   exact h.mono fun f hf => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hf)
 
 /-- One step of a chain hashes the value on the stack with the index `j`, and keeps the facts. -/
 theorem hashStep {pc j : Nat} (hs : StepAt pc j) (hfork : .shapella ≤ fork) {v : U256}
     {rest : List U256} {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1020) (hgas : 62 ≤ gas) :
     Hoare fork (Known CODE message pc (v :: rest) size ((0, A) :: F) gas state substate
         returnData)
@@ -141,7 +141,7 @@ theorem hashStep {pc j : Nat} (hs : StepAt pc j) (hfork : .shapella ≤ fork) {v
 /-- The step of index 0 pushes its index word by PUSH0, then hashes as any step. -/
 theorem hashStep0 {pc : Nat} (hs : StepAt0 pc) (hfork : .shapella ≤ fork) {v : U256}
     {rest : List U256} {size : Nat} {A : ByteArray} {F : List (Nat × ByteArray)} {gas : Nat}
-    (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true) (hsize : 0x48 ≤ size)
+    (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true) (hsize : 0x4a ≤ size)
     (hrest : rest.length ≤ 1020) (hgas : 61 ≤ gas) :
     Hoare fork (Known CODE message pc (v :: rest) size ((0, A) :: F) gas state substate
         returnData)
@@ -166,8 +166,8 @@ def ladder (A : ByteArray) : (x n : Nat) → U256 → U256
 
 /-- `n` steps of a chain, from index `x`, one after the other in the code from `pc`. -/
 theorem ladderSteps (hfork : .shapella ≤ fork) {rest : List U256} {size : Nat} {A : ByteArray}
-    {F : List (Nat × ByteArray)} (hA : A.size = 0x27) (hF : ∀ f ∈ F, Apart 0x27 0x21 f = true)
-    (hsize : 0x48 ≤ size) (hrest : rest.length ≤ 1020) :
+    {F : List (Nat × ByteArray)} (hA : A.size = 0x29) (hF : ∀ f ∈ F, Apart 0x29 0x21 f = true)
+    (hsize : 0x4a ≤ size) (hrest : rest.length ≤ 1020) :
     ∀ (n x pc : Nat) (v : U256) (gas : Nat), (∀ t < n, StepAt (pc + 43 * t) (x + t)) →
       62 * n ≤ gas →
       Hoare fork (Known CODE message pc (v :: rest) size ((0, A) :: F) gas state substate
