@@ -1,3 +1,4 @@
 .lake/
 evm/out/
 evm/cache/
+__pycache__/
