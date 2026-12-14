@@ -24,28 +24,28 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open EthLib.Execution.Blocks.SystemContract (Answer)
 
-/-- A sound upper bound on the gas of every call of the code: 82,816.
+/-- A sound upper bound on the gas of every call of the code: 91,194.
 
 It counts only the gas that the code of the verifier uses, as two parts:
 
 - the dispatcher, from the first byte of the code to the body;
-- the body: the length check, the digest, the 16 FORS trees, the three layers and the answer.
+- the body: the length check, the digest, the 17 FORS trees, the three layers and the answer.
 
 Each part is the sum of the gas of proved segments.
 
-- A layer whose digits do not sum to 340 returns 0 before its chains.
-- Each layer that passes is charged its worst digits that sum to 340: 16,264 gas of chains.
+- A layer whose digits do not sum to 375 returns 0 before its chains.
+- Each layer that passes is charged its worst digits that sum to 375: 18,255 gas of chains.
 - The most expensive path is the one where all three layers pass.
 - The FORS and Merkle path subroutines cost the same gas on every path.
 
-Upstream's 82,952 for a warm call is measured from a test contract, so it adds two costs:
+Upstream's 91,330 for a warm call is measured from a test contract, so it adds two costs:
 
 - 100 for the warm `STATICCALL` to the verifier;
 - 36 for the test contract's own opcodes around the call, which read the gas left. -/
 def GAS_BOUND : Nat := DISPATCH_GAS + BODY_GAS
 
 /-- The bound for every call, written out. -/
-example : GAS_BOUND = 82816 := by decide
+example : GAS_BOUND = 91194 := by decide
 
 /-- What a call returns: whether the verifier accepts, for calldata that decodes and no value.
 
@@ -120,7 +120,7 @@ theorem answers {fork : Fork}
     -- Phase: the body returns the word of the verifier.
     exact body hfork (by rw [hp]; omega) (by omega)
 
-/-- Upstream's 82,952 for a warm call: this bound, 100 for the warm call and 36 for measuring. -/
-example : 82816 + 100 + 36 = 82952 := by decide
+/-- Upstream's 91,330 for a warm call: this bound, 100 for the warm call and 36 for measuring. -/
+example : 91194 + 100 + 36 = 91330 := by decide
 
 end LeanSphincsFv

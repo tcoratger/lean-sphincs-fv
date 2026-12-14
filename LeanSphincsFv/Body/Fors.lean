@@ -5,7 +5,7 @@ public import LeanSphincsFv.Body.Words
 /-!
 # The FORS phase of the body
 
-- The body climbs the 16 FORS trees in order, and stores their roots from 0x88.
+- The body climbs the 17 FORS trees in order, and stores their roots from 0x8a.
 - Before each call, the stored roots are those of the scheme's FORS trees.
 -/
 
@@ -27,9 +27,9 @@ abbrev forsIdx (d : U256) (c : Nat) : Nat := d.toNat / 2 ^ (246 - 10 * c) % 2 ^ 
 
 /-- The roots stored so far are the roots of the first FORS trees of the scheme. -/
 def RootsOk (message : Message fork) (Pw d p : U256) (rs : List U256) : Prop :=
-  ∀ i (h : i < rs.length), (wordBytes rs[i]).data.toList.take 18 =
+  ∀ i (h : i < rs.length), (wordBytes rs[i]).data.toList.take 20 =
     forsRoot Pw (tree0 d) (leaf0 d) i (forsIdx d i)
-      (bufferRead message.data (p.toNat + 18 + 198 * i) 198)
+      (bufferRead message.data (p.toNat + 20 + 220 * i) 220)
 
 /-- A frame of the FORS phase: `c` roots stored, which are those of the scheme. -/
 def ForsAt (message : Message fork) (pc : Nat) (stack : List U256) (Pw d p : U256) (c : Nat)
@@ -42,7 +42,7 @@ def ForsAt (message : Message fork) (pc : Nat) (stack : List U256) (Pw d p : U25
 /-- The bytes of the address word of the FORS trees. -/
 theorem forsWord_toList (Pw d : U256) :
     (wordBytes (forsWord Pw d)).data.toList =
-      (PL Pw).drop 8 ++ Spec.adrs 0 (tree0 d) Spec.FORS_TREE (leaf0 d) 0 0 := by
+      (PL Pw).drop 10 ++ Spec.adrs 0 (tree0 d) Spec.FORS_TREE (leaf0 d) 0 0 := by
   exact wordBytes_adrs Pw (by decide) (by simp only [tree0]; omega) (by decide)
     (by simp only [leaf0]; omega) (by rw [toNat_forsWord, show Spec.FORS_TREE = 3 from rfl]; omega)
 
@@ -53,8 +53,8 @@ theorem toNat_tword0 (d : U256) : (bitwiseShr 246#256 d).toNat = 0 * 2 ^ 10 + fo
   simp only [forsIdx, Nat.reducePow, Nat.mul_zero, Nat.sub_zero] at this ⊢
   omega
 
-/-- The word of the leaf index of tree `c`, from 1 to 15. -/
-theorem toNat_tword (d : U256) {c : Nat} (h1 : 1 ≤ c) (hc : c < 16) :
+/-- The word of the leaf index of tree `c`, from 1 to 16. -/
+theorem toNat_tword (d : U256) {c : Nat} (h1 : 1 ≤ c) (hc : c < 17) :
     (bitwiseOr (BitVec.ofNat 256 (c * 1024)) (bitwiseAnd (bitwiseShr
       (BitVec.ofNat 256 (246 - 10 * c)) d) 1023#256)).toNat = c * 2 ^ 10 + forsIdx d c := by
   rw [toNat_bitwiseOr, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr,
@@ -78,9 +78,9 @@ theorem ForsAt.weaken {pc : Nat} {stack : List U256} {Pw d p : U256} {c budget b
 
 /-- One FORS round, from the call of tree `c` to the next point `pcN`. -/
 theorem forsStep (hfork : .shapella ≤ fork) {Pw d p t pp : U256} {S SN : List U256}
-    {c s pcRet pcStore pcN G budget : Nat} (hc : c < 16) (hsv : s = 0x88 + 18 * c)
-    (ht : t.toNat = c * 2 ^ 10 + forsIdx d c) (hpp : pp.toNat = p.toNat + 18 + 198 * c)
-    (hp : p.toNat + 5646 < 2 ^ 64) (hS : S.length ≤ 790) (hpcRet : pcRet < 2 ^ 16)
+    {c s pcRet pcStore pcN G budget : Nat} (hc : c < 17) (hsv : s = 0x8a + 20 * c)
+    (ht : t.toNat = c * 2 ^ 10 + forsIdx d c) (hpp : pp.toNat = p.toNat + 20 + 220 * c)
+    (hp : p.toNat + 6772 < 2 ^ 64) (hS : S.length ≤ 790) (hpcRet : pcRet < 2 ^ 16)
     (hretd : isValidJumpDest (validJumpDestinations CODE) pcRet = true)
     (hret : ∀ size gas facts r, 4 ≤ gas →
       Hoare fork (Known CODE message pcRet (r :: S) size facts gas state substate returnData)

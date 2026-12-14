@@ -94,69 +94,77 @@ section Words
 
 variable (Pw d : U256)
 
-/-- The tail of `P`: its bytes 8 to 18, as a number. -/
-abbrev tailN : Nat := Pw.toNat / 2 ^ 112 % 2 ^ 80
+/-- The tail of `P`: its bytes 10 to 20, as a number. -/
+abbrev tailN : Nat := Pw.toNat / 2 ^ 96 % 2 ^ 80
 
 /-- The tree of the bottom layer. -/
-abbrev tree0 : Nat := d.toNat / 2 ^ 72 % 2 ^ 23
+abbrev tree0 : Nat := d.toNat / 2 ^ 48 % 2 ^ 25
 
 /-- The leaf of the bottom layer, and the tree of the middle layer. -/
-abbrev leaf0 : Nat := d.toNat / 2 ^ 64 % 2 ^ 5
+abbrev leaf0 : Nat := d.toNat / 2 ^ 40 % 2 ^ 5
 
 /-- The tree of the middle layer, and the leaf of the top layer. -/
-abbrev tree1 : Nat := d.toNat / 2 ^ 77 % 2 ^ 18
+abbrev tree1 : Nat := d.toNat / 2 ^ 53 % 2 ^ 20
 
 /-- The leaf of the middle layer. -/
-abbrev leaf1 : Nat := d.toNat / 2 ^ 72 % 2 ^ 5
+abbrev leaf1 : Nat := d.toNat / 2 ^ 48 % 2 ^ 5
 
 /-- The tail of `P` in the 10 high bytes of a word. -/
 theorem toNat_tailWord : (tailWord Pw).toNat = tailN Pw * 2 ^ 176 := by
   rw [tailWord, bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl,
-    show (64#256 : U256).toNat = 64 from rfl,
+    show (80#256 : U256).toNat = 80 from rfl,
     show (115792089237316195423570889227716603735216337268951367145133607836717993164800#256 :
       U256).toNat = (2 ^ 80 - 1) * 2 ^ 176 from rfl, and_mask]
   have := Pw.isLt
   simp only [tailN, Nat.reducePow] at this ⊢
   omega
 
-/-- The tree of the bottom layer, at byte 16 of a word. -/
-theorem toNat_treeBits0 : (bitwiseAnd (bitwiseShl 32#256 d)
-    170141163178059628080016879768632819712#256).toNat = tree0 d * 2 ^ 104 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (32#256 : U256).toNat = 32 from rfl,
-    show (170141163178059628080016879768632819712#256 : U256).toNat = (2 ^ 23 - 1) * 2 ^ 104
+/-- The tree of the bottom layer, at byte 15 of a word. -/
+theorem toNat_treeBits0 : (bitwiseAnd (bitwiseShl 56#256 d)
+    680564713559467323275078790916285136896#256).toNat = tree0 d * 2 ^ 104 := by
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (56#256 : U256).toNat = 56 from rfl,
+    show (680564713559467323275078790916285136896#256 : U256).toNat = (2 ^ 25 - 1) * 2 ^ 104
       from rfl, and_mask]
   have := d.isLt
   simp only [tree0, Nat.reducePow] at this ⊢
   omega
 
 /-- The leaf of the bottom layer, in the key pair of a word. -/
-theorem toNat_leafBits0 : (bitwiseAnd d 571849066284996100096#256).toNat = leaf0 d * 2 ^ 64 := by
-  rw [bitwiseAnd, BitVec.toNat_and,
+theorem toNat_leafBits0 : (bitwiseAnd (bitwiseShl 24#256 d) 571849066284996100096#256).toNat =
+    leaf0 d * 2 ^ 64 := by
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (24#256 : U256).toNat = 24 from rfl,
     show (571849066284996100096#256 : U256).toNat = (2 ^ 5 - 1) * 2 ^ 64 from rfl, and_mask]
+  have := d.isLt
+  simp only [leaf0, Nat.reducePow] at this ⊢
+  omega
 
 /-- The tree of the middle layer, at byte 16 of a word. -/
-theorem toNat_treeBits1 : (bitwiseAnd (bitwiseShl 27#256 d)
-    5316891700730059839944804293870092288#256).toNat = tree1 d * 2 ^ 104 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (27#256 : U256).toNat = 27 from rfl,
-    show (5316891700730059839944804293870092288#256 : U256).toNat = (2 ^ 18 - 1) * 2 ^ 104
+theorem toNat_treeBits1 : (bitwiseAnd (bitwiseShl 51#256 d)
+    21267627650149050314790489017234227200#256).toNat = tree1 d * 2 ^ 104 := by
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (51#256 : U256).toNat = 51 from rfl,
+    show (21267627650149050314790489017234227200#256 : U256).toNat = (2 ^ 20 - 1) * 2 ^ 104
       from rfl, and_mask]
   have := d.isLt
   simp only [tree1, Nat.reducePow] at this ⊢
   omega
 
 /-- The leaf of the middle layer, in the key pair of a word. -/
-theorem toNat_leafBits1 : (bitwiseAnd (bitwiseShr 8#256 d) 571849066284996100096#256).toNat =
+theorem toNat_leafBits1 : (bitwiseAnd (bitwiseShl 16#256 d) 571849066284996100096#256).toNat =
     leaf1 d * 2 ^ 64 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr, show (8#256 : U256).toNat = 8 from rfl,
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (16#256 : U256).toNat = 16 from rfl,
     show (571849066284996100096#256 : U256).toNat = (2 ^ 5 - 1) * 2 ^ 64 from rfl, and_mask]
-  simp only [leaf1, Nat.div_div_eq_div_mul, ← Nat.pow_add]
+  have := d.isLt
+  simp only [leaf1, Nat.reducePow] at this ⊢
+  omega
 
 /-- The leaf of the top layer, in the key pair of a word. -/
-theorem toNat_leafBits2 : (bitwiseAnd (bitwiseShr 13#256 d) 4835684831714442989273088#256).toNat =
+theorem toNat_leafBits2 : (bitwiseAnd (bitwiseShl 11#256 d) 19342794667089993085747200#256).toNat =
     tree1 d * 2 ^ 64 := by
-  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShr, show (13#256 : U256).toNat = 13 from rfl,
-    show (4835684831714442989273088#256 : U256).toNat = (2 ^ 18 - 1) * 2 ^ 64 from rfl, and_mask]
-  simp only [tree1, Nat.div_div_eq_div_mul, ← Nat.pow_add]
+  rw [bitwiseAnd, BitVec.toNat_and, toNat_bitwiseShl, show (11#256 : U256).toNat = 11 from rfl,
+    show (19342794667089993085747200#256 : U256).toNat = (2 ^ 20 - 1) * 2 ^ 64 from rfl, and_mask]
+  have := d.isLt
+  simp only [tree1, Nat.reducePow] at this ⊢
+  omega
 
 /-- The tail of `P` and the tree of the bottom layer. -/
 theorem toNat_treeWord0 : (treeWord0 Pw d).toNat = tailN Pw * 2 ^ 176 + tree0 d * 2 ^ 104 := by
@@ -241,10 +249,10 @@ theorem toNat_pathWord2 : (pathWord2 (tailWord Pw)).toNat =
     or_add (k := 176) (by omega) (by omega)]
   omega
 
-/-- The bytes of `P` after the first 8 are those of its tail. -/
-theorem drop_PL : (PL Pw).drop 8 = Spec.be 10 (tailN Pw) := by
-  rw [PL, wordBytes_toList, show 32 = 18 + 14 from rfl, be_add,
-    List.take_left' (length_be _ _), show 18 = 8 + 10 from rfl, be_add,
+/-- The bytes of `P` after the first 10 are those of its tail. -/
+theorem drop_PL : (PL Pw).drop 10 = Spec.be 10 (tailN Pw) := by
+  rw [PL, wordBytes_toList, show 32 = 20 + 12 from rfl, be_add,
+    List.take_left' (length_be _ _), show 20 = 10 + 10 from rfl, be_add,
     List.drop_left' (length_be _ _)]
   exact be_eq_of_mod (by simp only [tailN, Nat.reducePow]; omega)
 
@@ -253,7 +261,7 @@ theorem wordBytes_adrs {w : U256} {layer tree typ kp : Nat} (hl : layer < 2 ^ 8)
     (htr : tree < 2 ^ 64) (hty : typ < 2 ^ 8) (hkp : kp < 2 ^ 32)
     (h : w.toNat = tailN Pw * 2 ^ 176 + layer * 2 ^ 168 + tree * 2 ^ 104 + typ * 2 ^ 96 +
       kp * 2 ^ 64) :
-    (wordBytes w).data.toList = (PL Pw).drop 8 ++ Spec.adrs layer tree typ kp 0 0 := by
+    (wordBytes w).data.toList = (PL Pw).drop 10 ++ Spec.adrs layer tree typ kp 0 0 := by
   rw [wordBytes_toList, h, drop_PL, ← be_adrs hl htr hty hkp (by decide) (by decide)]
   simp
 
