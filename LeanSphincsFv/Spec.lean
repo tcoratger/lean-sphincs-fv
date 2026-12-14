@@ -48,13 +48,13 @@ def word (data : ByteArray) (start : Nat) : List UInt8 :=
 
 /-- The arguments of a call, as the decoder gives them to the function. -/
 structure Call where
-  /-- The first word of the public key: `P` in its 18 high bytes. -/
+  /-- The first word of the public key: `P` in its 20 high bytes. -/
   P : List UInt8
-  /-- The second word of the public key: the root in its 18 high bytes. -/
+  /-- The second word of the public key: the root in its 20 high bytes. -/
   root : List UInt8
   /-- The first 32 bytes of the message. -/
   m0 : List UInt8
-  /-- The last 4 bytes of the message, in the 4 high bytes of the word. -/
+  /-- The last 8 bytes of the message, in the 8 high bytes of the word. -/
   m1 : List UInt8
   /-- The bytes of the signature. -/
   sig : List UInt8
@@ -96,13 +96,13 @@ def zeros (bytes : List UInt8) : Bool :=
 
 /-- Whether the verifier accepts the arguments of a call.
 
-- The 14 low bytes of the words of `P` and of the root are zero.
-- The 28 low bytes of `m1` are zero.
-- leanSPHINCS accepts the signature under the 36-byte key `P[0..18] ‖ root[0..18]`.
-- The signed message is the 36 bytes `m0 ‖ m1[0..4]`. -/
+- The 12 low bytes of the words of `P` and of the root are zero.
+- The 24 low bytes of `m1` are zero.
+- leanSPHINCS accepts the signature under the 40-byte key `P[0..20] ‖ root[0..20]`.
+- The signed message is the 40 bytes `m0 ‖ m1[0..8]`. -/
 def accepts (call : Call) : Bool :=
-  zeros (call.P.drop Spec.N) && zeros (call.root.drop Spec.N) && zeros (call.m1.drop 4) &&
-    run (Spec.verify (call.P.take Spec.N ++ call.root.take Spec.N) (call.m0 ++ call.m1.take 4)
+  zeros (call.P.drop Spec.N) && zeros (call.root.drop Spec.N) && zeros (call.m1.drop 8) &&
+    run (Spec.verify (call.P.take Spec.N ++ call.root.take Spec.N) (call.m0 ++ call.m1.take 8)
       call.sig)
 
 end LeanSphincsFv
