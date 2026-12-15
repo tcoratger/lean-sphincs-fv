@@ -24,7 +24,7 @@ open EthLib.Execution.Evm.Logic
 open EthLib.Execution.State (TransactionState)
 open EthLib.Execution.Blocks.SystemContract (Answer)
 
-/-- A sound upper bound on the gas of every call of the code: 91,194.
+/-- Gas that suffices for every call of the code to reach its answer: 91,194.
 
 It counts only the gas that the code of the verifier uses, as two parts:
 

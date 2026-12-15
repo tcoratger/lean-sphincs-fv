@@ -6,7 +6,7 @@ public import Scheme.Spec
 /-!
 # What a call of the verifier must answer
 
-- The calldata decodes as the arguments of `verify(bytes32,bytes32,bytes32,bytes32,bytes)`.
+- The compiler's decoder reads the calldata of `verify(bytes32,bytes32,bytes32,bytes32,bytes)`.
 - A call that decodes and carries no value returns whether the verifier accepts them.
 - The scheme is leanSPHINCS (lean-sphincs, `Scheme/Spec.lean`) over Keccak-f[1600].
 -/

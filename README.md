@@ -9,7 +9,7 @@ The proof is about its runtime bytecode, the 11,918 bytes that `forge build` pro
 The main theorem is `answers`, in `LeanSphincsFv/Main.lean`.
 Its hypotheses are:
 
-- the fork is Shanghai or a later one;
+- the fork is Shanghai or a later one, with EthLib's one gas counter (from Glamsterdam, not the state gas meter of EIP-8037);
 - the calldata is shorter than `2 ^ 64` bytes;
 - the call has at least 91,194 gas.
 
@@ -22,8 +22,8 @@ From the first byte of the code, the call then stops, and:
 
 In every case, the state it ends with reads as the state it started from, and the substate is kept, so the call writes no log.
 
-One bound of 91,194 gas holds for every input.
-It counts only the gas that the code of the verifier uses.
+91,194 gas suffice for every input.
+They count only the gas that the code of the verifier uses.
 Upstream measures 91,330 gas for any warm call from a test contract: this bound, 100 for the warm `STATICCALL` and 36 for the test contract's opcodes around the call.
 
 The decoding of the calldata is the one that the compiler writes: `decode` in `LeanSphincsFv/Spec.lean` states each of its checks.
